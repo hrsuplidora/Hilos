@@ -197,42 +197,35 @@ Si no está disponible: cuenta en Knack con correo corporativo, contraseña prop
 
 Nadie comparte cuenta. Las cuentas de rol (`bodega@`, `produccion@`, `ventas1-4@`) sirven para asociar correos a puestos, no para iniciar sesión.
 
-## 9. Pasos
+## 9. Plan por hitos
 
-Tres etapas, con valor entregado al final de cada una.
+La Gerencia General descartó el plan por semanas el 27 de noviembre: se avanza por **logros alcanzados y verificados**. Cada hito tiene una prueba que lo da por bueno. No se pasa al siguiente sin esa prueba en verde.
 
-### Etapa 1 · La herramienta sobre Supabase, solo para usted (2–3 semanas)
+| Hito | Qué entrega | Cómo se verifica | Estado |
+|---|---|---|---|
+| 0 | El código publicado vuelve al repositorio | La página en vivo y `fase0/hilos.html` coinciden | **Hecho** 27-nov |
+| 1 | La regla de visibilidad, escrita como seguridad por fila | `fase1/db/probar.sh`: 26 pruebas en verde | **Hecho** 27-nov |
+| 2 | Proyecto Supabase de la empresa, con el esquema cargado | Las mismas 26 pruebas pasan contra el proyecto real | Falta la cuenta |
+| 3 | Capa de traducción: la página actual hablando con Supabase | La página abre, lista los hilos y guarda un cambio | |
+| 4 | Inicio de sesión con Microsoft 365 | La Gerencia General entra con su cuenta y ve sus 196 hilos | |
+| 5 | Datos migrados | Conteo por colección igual al del artefacto; `solicitante` lleno en los 196 hilos | |
+| 6 | Rutinas escribiendo contra Supabase | Una corrida nocturna completa, sin error, con la llave en variable de entorno y no en el texto de la rutina | |
+| 7 | Permisos probados con cuentas reales | Cada uno de los cuatro entra a una cuenta de prueba y no ve lo que no debe | |
+| 8 | Política de uso comunicada | Documento firmado por los cuatro, revisado por abogado laboralista | |
+| 9 | Piloto con Operaciones | Dos 1:1 seguidos en que Jeffry llega con su lista al día sin que se la pidan | |
+| 10 | Los cuatro adentro | Los cuatro usan la herramienta una semana sin incidentes de permisos | |
+| 11 | Aplicación de servicio en Entra | Lee los cinco buzones sin delegación a ninguna persona | |
+| 12 | Ingesta propia, en lote | Una semana de corridas sin fallos y sin consumir la suscripción | |
+| 13 | Buzones encendidos de uno en uno | Por cada buzón: una semana con menos de 20% de falsos positivos. RRHH de último | |
+| 14 | Opera sin la Gerencia General | Administrador de respaldo entra y administra; RRHH da de alta y de baja a alguien sin ayuda | |
 
-0. **Recuperar el código.** Hecho el 27 de noviembre.
-1. **Crear las cuentas a nombre de HR Suplidora:** Supabase, Cloudflare Pages y Claude API, con los responsables de §8 de la propuesta (titular y respaldo). Sin esto no arranca nada.
-2. **Depurar datos (3–5 días, con usted):** llenar `solicitante` en los 196 hilos; revisar uno por uno los confidenciales; resolver "Ejecutivos de Ventas", que hoy agrupa cuatro correos en un puesto sin ocupante **[H]**, y los puestos `info` y `ventas` sin ocupante; confirmar la cadena de mando.
-3. **Montar la base:** estructura, columnas derivadas y políticas de seguridad por fila con la regla de §6.
-4. **Capa de traducción y SSO:** la página actual, sin cambios de interfaz, hablando con Supabase y con inicio de sesión de Microsoft 365.
-5. **Migrar** los 196 hilos, 15 proyectos, 13 puestos y las áreas. El artefacto queda congelado como respaldo dos semanas.
-6. **Reapuntar las rutinas de Claude.** Siguen leyendo su buzón en solo lectura y escriben ahora contra Supabase. La llave de escritura va como variable de entorno de la sesión, **nunca en el texto de la rutina**, que queda guardado y a la vista.
-7. **Probar los permisos con cuentas de prueba** de cada nivel, antes de que entre nadie.
+Hitos 11 a 13 requieren el hito 8 cerrado.
 
-Al cerrar la etapa 1 usted tiene la misma herramienta de hoy, con la base lista para abrirse.
+### Lo que bloquea hoy
 
-### Etapa 2 · Apertura a los cuatro (2 semanas)
+El hito 2 necesita el proyecto de Supabase a nombre de HR Suplidora. Es lo único que detiene la construcción; todo lo demás se puede adelantar.
 
-8. **Política de uso y criterio legal.** RRHH redacta, abogado laboralista revisa, se comunica a los cuatro. Bloquea la etapa 3, conviene arrancarla desde la etapa 1.
-9. **Piloto con Operaciones, dos semanas.** Jeffry es el administrador de respaldo y tiene reportes propios, así que prueba los dos niveles. Criterio de paso: entra solo, no ve nada que no deba ver, y llega al 1:1 con su lista al día sin que usted se la pida.
-10. **Apertura a los cuatro.** Capacitación de 30 minutos por persona.
-
-### Etapa 3 · La lectura de sus buzones (2–3 semanas)
-
-11. **Registrar la aplicación de servicio en Entra**, solo lectura, limitada por RBAC a los cinco buzones, con autenticación por certificado.
-12. **Mover la ingesta a una función programada** que use esa aplicación y la Claude API en lote. El procedimiento ya está escrito en `fase0/RUTINA.md`: pasa de ser instrucción de una rutina a ser el prompt de la función.
-13. **Encender los buzones de uno en uno**, una semana cada uno, revisando duplicados y falsos positivos. El de RRHH de último, con la regla de confidencial por defecto.
-14. **Retirar la delegación** sobre los buzones y revisar los permisos del conector en Entra (§2.3).
-
-### Después
-
-15. **Que funcione sin usted:** administrador de respaldo con acceso pleno, alta y baja de usuarios en manos de RRHH, respaldo semanal exportable, documentación en `docs/operacion.md`. Mientras este paso no cierre, la herramienta depende de usted.
-16. **Nivel 3**, cuando los cuatro lleven cuatro semanas usándola.
-
-### Costo mensual al cerrar la etapa 3 **[S]**
+### Costo mensual al cerrar el hito 13 **[S]**
 
 | Rubro | USD | CRC |
 |---|---|---|
@@ -241,9 +234,7 @@ Al cerrar la etapa 1 usted tiene la misma herramienta de hoy, con la base lista 
 | Claude API, cinco buzones en lote | 50–150 | ₡25.400–76.100 |
 | **Total** | **75–175** | **₡38.000–88.800** |
 
-Tipo de cambio de referencia ₡507 por USD, el de la propuesta de octubre **[S]**; hay que actualizarlo. Una variación de ₡20 mueve el total entre ₡1.500 y ₡3.500 al mes. Es gasto en dólares contra ingresos en colones: si el colón se deprecia, sube sin que nadie decida nada.
-
-Comparación: el camino del artefacto espejo costaba USD 100–120 al mes solo en asientos de Claude, sin resolver los permisos.
+Tipo de cambio de referencia ₡507 por USD, el de la propuesta de octubre **[S]**; hay que actualizarlo. Es gasto en dólares contra ingresos en colones: si el colón se deprecia, sube sin que nadie lo decida.
 
 ## 10. Riesgos
 

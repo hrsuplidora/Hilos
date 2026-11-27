@@ -1,0 +1,193 @@
+-- HILOS · Fase 1 · Identidad y seguridad por fila
+-- La regla de visibilidad de docs/fase2-acceso-reportes.md §6, escrita una sola vez.
+-- Se aplica a la página, a las rutinas y a cualquier cosa que se conecte después.
+
+-- ------------------------------------------------------------- quién soy yo
+-- En Supabase auth.uid() devuelve el id de la persona autenticada.
+create or replace function hilos.persona_actual() returns uuid
+language sql stable as $$ select auth.uid() $$;
+
+create or replace function hilos.mi_puesto() returns text
+language sql stable security definer set search_path = hilos, public as $$
+  select p.puesto from hilos.personas p
+  where p.id = hilos.persona_actual() and p.activo
+$$;
+
+create or replace function hilos.mi_area() returns text
+language sql stable security definer set search_path = hilos, public as $$
+  select pu.area from hilos.personas p
+  join hilos.puestos pu on pu.id = p.puesto
+  where p.id = hilos.persona_actual() and p.activo
+$$;
+
+create or replace function hilos.es_gg() returns boolean
+language sql stable as $$ select hilos.mi_puesto() = 'gg' $$;
+
+-- Los puestos por encima de uno dado, subiendo hasta la Gerencia General.
+-- No incluye al puesto mismo.
+create or replace function hilos.ancestros(p text) returns text[]
+language sql stable security definer set search_path = hilos, public as $$
+  with recursive arriba(id, superior, nivel) as (
+    select pu.id, pu.superior, 0 from hilos.puestos pu where pu.id = p
+    union all
+    select pu.id, pu.superior, a.nivel + 1
+      from hilos.puestos pu join arriba a on pu.id = a.superior
+     where a.nivel < 20
+  )
+  select coalesce(array_agg(id) filter (where nivel > 0), '{}')::text[] from arriba
+$$;
+
+-- ------------------------------------------------- la regla, en un solo lugar
+-- Verdadero si el puesto `yo` puede ver el documento descrito por los argumentos.
+create or replace function hilos.puede_ver(
+  yo text, mi_area text,
+  v_puesto text, v_solicitante text, v_decision_de text, v_area text,
+  v_confidencial boolean, v_seguidores text[], v_conf_visible text[]
+) returns boolean
+language sql stable security definer set search_path = hilos, public as $$
+  select case
+    when yo is null then false
+    when yo = 'gg' then true                    -- la Gerencia General ve todo
+    when v_confidencial then                    -- la confidencialidad gana sobre la jerarquía
+         v_puesto = yo or yo = any(v_conf_visible)
+    else
+         v_puesto = yo                                        -- 1. es mío
+      or yo = any(hilos.ancestros(v_puesto))                  -- 1. cuelga de mí
+      or v_solicitante = yo                                   -- 2. yo lo pedí
+      or v_decision_de = yo                                   -- 3. espera mi decisión
+      or yo = any(v_seguidores)                               -- 4. me sigue el tema
+      or (v_puesto = 'gg' and v_area is not distinct from mi_area)  -- 6. tarea de la GG en mi área
+  end
+$$;
+
+-- Quién puede editar: el responsable, el solicitante y la cadena hacia arriba.
+create or replace function hilos.puede_editar(
+  yo text, v_puesto text, v_solicitante text,
+  v_confidencial boolean, v_conf_visible text[]
+) returns boolean
+language sql stable security definer set search_path = hilos, public as $$
+  select case
+    when yo is null then false
+    when yo = 'gg' then true
+    when v_confidencial then v_puesto = yo or yo = any(v_conf_visible)
+    else v_puesto = yo
+      or v_solicitante = yo
+      or yo = any(hilos.ancestros(v_puesto))
+  end
+$$;
+
+-- ------------------------------------------------------------------ políticas
+alter table hilos.docs     enable row level security;
+alter table hilos.puestos  enable row level security;
+alter table hilos.personas enable row level security;
+alter table hilos.bitacora enable row level security;
+
+-- Catálogo del organigrama: lo lee cualquier persona activa; lo cambia la Gerencia General.
+drop policy if exists puestos_lectura on hilos.puestos;
+create policy puestos_lectura on hilos.puestos for select
+  using (hilos.mi_puesto() is not null);
+drop policy if exists puestos_escritura on hilos.puestos;
+create policy puestos_escritura on hilos.puestos for all
+  using (hilos.es_gg()) with check (hilos.es_gg());
+
+-- Personas: cada quien se ve a sí misma; la Gerencia General las ve todas.
+drop policy if exists personas_lectura on hilos.personas;
+create policy personas_lectura on hilos.personas for select
+  using (id = hilos.persona_actual() or hilos.es_gg());
+drop policy if exists personas_escritura on hilos.personas;
+create policy personas_escritura on hilos.personas for all
+  using (hilos.es_gg()) with check (hilos.es_gg());
+
+-- Bitácora: solo se lee, y solo la Gerencia General. Se escribe por disparador.
+drop policy if exists bitacora_lectura on hilos.bitacora;
+create policy bitacora_lectura on hilos.bitacora for select using (hilos.es_gg());
+
+-- Documentos.
+drop policy if exists docs_lectura on hilos.docs;
+create policy docs_lectura on hilos.docs for select using (
+  case coleccion
+    when 'hilos' then hilos.puede_ver(
+      hilos.mi_puesto(), hilos.mi_area(),
+      puesto, solicitante, decision_de, area, confidencial, seguidores, conf_visible)
+    -- El borrador es propuesta sin confirmar: solo lo ve quien lo pidió.
+    when 'borrador' then hilos.mi_puesto() is not null
+                     and (hilos.es_gg() or solicitante = hilos.mi_puesto())
+    -- Publicación del lunes: la suya cada quien. Las consolidadas no llevan
+    -- puesto y quedan solo para la Gerencia General.
+    when 'publicaciones' then hilos.es_gg() or puesto = hilos.mi_puesto()
+    -- Registro de correos ya procesados: operativo, nadie más lo necesita.
+    when 'ingesta' then hilos.es_gg()
+    -- Catálogos y estado: los lee cualquier persona activa.
+    else hilos.mi_puesto() is not null
+  end
+);
+
+drop policy if exists docs_alta on hilos.docs;
+create policy docs_alta on hilos.docs for insert with check (
+  case coleccion
+    when 'hilos'    then hilos.es_gg() or solicitante = hilos.mi_puesto() or puesto = hilos.mi_puesto()
+    when 'borrador' then hilos.es_gg() or solicitante = hilos.mi_puesto()
+    else hilos.es_gg()
+  end
+);
+
+drop policy if exists docs_cambio on hilos.docs;
+create policy docs_cambio on hilos.docs for update
+  using (
+    case coleccion
+      when 'hilos' then hilos.puede_editar(hilos.mi_puesto(), puesto, solicitante, confidencial, conf_visible)
+      when 'borrador' then hilos.es_gg() or solicitante = hilos.mi_puesto()
+      else hilos.es_gg()
+    end
+  )
+  with check (
+    case coleccion
+      when 'hilos' then hilos.puede_editar(hilos.mi_puesto(), puesto, solicitante, confidencial, conf_visible)
+      when 'borrador' then hilos.es_gg() or solicitante = hilos.mi_puesto()
+      else hilos.es_gg()
+    end
+  );
+
+drop policy if exists docs_baja on hilos.docs;
+create policy docs_baja on hilos.docs for delete using (
+  case coleccion
+    when 'borrador' then hilos.es_gg() or solicitante = hilos.mi_puesto()
+    else hilos.es_gg()
+  end
+);
+
+-- ------------------------------------------------- contexto mínimo del padre
+-- Regla 5: quien tiene una subtarea ve de la tarea madre solo número, título,
+-- puesto, estado y fecha. Si la madre es confidencial y no le corresponde,
+-- ve "Hilo confidencial" en lugar del título. Nunca ve el detalle ni las
+-- otras subtareas.
+create or replace function hilos.contexto_padres()
+returns table (hijo text, padre text, num int, titulo text, puesto text,
+               estado_impl text, fecha_compromiso text)
+language sql stable security definer set search_path = hilos, public as $$
+  with yo as (select hilos.mi_puesto() as p, hilos.mi_area() as a),
+  visibles as (
+    select d.id, d.padre from hilos.docs d, yo
+    where d.coleccion = 'hilos' and d.padre is not null
+      and hilos.puede_ver(yo.p, yo.a, d.puesto, d.solicitante, d.decision_de,
+                          d.area, d.confidencial, d.seguidores, d.conf_visible)
+  )
+  select v.id, p.id,
+         (p.data->>'num')::int,
+         case when p.confidencial
+                and not hilos.puede_ver((select p from yo), (select a from yo), p.puesto,
+                      p.solicitante, p.decision_de, p.area, p.confidencial,
+                      p.seguidores, p.conf_visible)
+              then 'Hilo confidencial' else p.data->>'titulo' end,
+         p.puesto, p.data->>'estadoImpl', p.data->>'fechaCompromiso'
+    from visibles v join hilos.docs p on p.coleccion = 'hilos' and p.id = v.padre
+$$;
+
+-- --------------------------------------------------------------- disparadores
+drop trigger if exists docs_escritura on hilos.docs;
+create trigger docs_escritura before insert or update on hilos.docs
+  for each row execute function hilos.marcar_escritura();
+
+drop trigger if exists docs_bitacora on hilos.docs;
+create trigger docs_bitacora after insert or update or delete on hilos.docs
+  for each row execute function hilos.anotar_bitacora();
