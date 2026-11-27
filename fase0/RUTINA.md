@@ -2,7 +2,7 @@
 
 Este archivo es la fuente del texto que ejecutan las rutinas programadas de Claude. Si se cambia aquí, hay que actualizar también la rutina correspondiente.
 
-- Página y base de datos: https://claude.ai/artifact/WieamYskCoDZPrfRq2D3Ww
+- Página y base de datos: https://claude.ai/artifact/K4cYmF4AvWYcJeHApZtVcF
 - Buzón: jmunoz@hrsuplidora.com, por medio del conector Microsoft 365, en **solo lectura**.
 - Zona horaria: America/Costa_Rica (UTC−6).
 
@@ -114,6 +114,6 @@ Otros documentos:
 ## Procedimiento C · Aviso de las 6:45
 
 1. Leer `publicaciones` (la más reciente), `estado/ingesta`, `hilos` y `borrador` pendiente.
-2. Si existe la publicación de hoy, el mensaje final es una sola línea de menos de 200 caracteres, por ejemplo: "HILOS: publicación lista. 3 decisiones esperan por usted, 2 vencidos, 5 temas por confirmar. https://claude.ai/artifact/WieamYskCoDZPrfRq2D3Ww". Las decisiones cuentan solo los hilos abiertos con decisión pendiente de la Gerencia General; los borradores pendientes se cuentan aparte, como temas por confirmar.
+2. Si existe la publicación de hoy, el mensaje final es una sola línea de menos de 200 caracteres, por ejemplo: "HILOS: publicación lista. 3 decisiones esperan por usted, 2 vencidos, 5 temas por confirmar. https://claude.ai/artifact/K4cYmF4AvWYcJeHApZtVcF". Las decisiones cuentan solo los hilos abiertos con decisión pendiente de la Gerencia General; los borradores pendientes se cuentan aparte, como temas por confirmar.
 3. Si no existe, o si `estado/ingesta.error` tiene contenido, el mensaje dice qué falló.
 4. No escribir nada en la base de datos.
