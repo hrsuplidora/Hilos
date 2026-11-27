@@ -46,65 +46,62 @@ En la práctica el buzón no se ha tocado porque las rutinas tienen prohibido es
 
 ## 3. Eje 1 · Dónde viven los datos y los permisos
 
+### Hallazgo que reordena las opciones **[H]**
+
+Revisé cómo está escrita la página actual (1.263 líneas). Toda su conversación con la base de datos pasa por **42 puntos**, todos de la misma forma: `db.doc(ruta).set/update/delete` y seis suscripciones `onSnapshot` en el arranque. Las otras ~1.200 líneas son interfaz y lógica de presentación que no saben ni les importa de dónde vienen los datos.
+
+Eso significa que **la página actual es portable casi tal cual a otra base de datos**. Basta escribir una capa de traducción de unas cien líneas que implemente esos mismos verbos contra la base nueva. No hay que reescribir el front end: la edición en la fila, los colores por estado, las subtareas bajo su madre, la bitácora del 1:1 y la vista de Publicación se conservan como están.
+
+Esto invalida el estimado de 8–12 semanas que di antes para la Fase 1. Ese número suponía reescribir la interfaz en Next.js. No hace falta.
+
 ### A. Artefacto espejo — descartado
 
-La idea era un artefacto por gerencia, con solo las tareas de esa rama, sincronizado desde el suyo por una rutina.
+Un artefacto por gerencia, sincronizado desde el suyo. Descartado porque la base de los artefactos no admite permisos por fila (§2.1), y con la lectura del buzón de RRHH eso expone datos de salud y disciplinarios a los otros tres gerentes. Además deja dos copias de la verdad, cuesta un asiento de Claude por persona (USD 100–120 al mes, ₡50.700–60.800) **[S]** y lo deja a usted administrando la sincronización.
 
-Implicaciones:
+### B. Knack — descartado por la Gerencia General **[D]**
 
-- La frontera de seguridad sería a quién se comparte cada página, no una regla de la base. Dentro de cada espejo todos ven todo, así que la confidencialidad del buzón de RRHH no se puede sostener.
-- Dos copias de la verdad. Si usted cambia una fecha en el maestro y Carla la cambia en su espejo en la misma noche, la sincronización resuelve por última escritura y alguien pierde su cambio sin enterarse.
-- Cada reporte necesitaría un asiento de Claude Teams: USD 25–30 por persona al mes **[S]**, unos USD 100–120 (₡50.700–60.800) por los cuatro.
-- Lo deja a usted de administrador de la sincronización. Cada falla nocturna es una llamada a usted.
+Resuelve los permisos por registro y no agrega proveedor nuevo, pero su constructor de pantallas es rígido comparado con la página actual, que está muy afinada. La Gerencia General descartó la opción el 27 de noviembre por esa razón. Queda documentada con su argumento: era el camino más barato en administración, no en experiencia de uso.
 
-Con el alcance acordado no es viable. Lo dejo documentado para que no vuelva a aparecer como atajo.
+El mismo argumento descarta a sus parientes: Power Apps (su base, Dataverse, sí tiene seguridad jerárquica nativa, pero el constructor es más rígido que Knack), Retool y Airtable con Softr. Airtable además no ofrece permisos por fila fuera de su plan Enterprise **[S]**.
 
-### B. Knack — recomendado
+### C. Supabase con la página actual — recomendada
 
-Una aplicación nueva en el Knack de la empresa, con la lógica de HILOS. Las rutinas de Claude siguen leyendo correo y escribiendo, ahora contra Knack por su API.
+La página que ya existe, servida como sitio estático, hablando con Supabase en lugar de con la base de los artefactos.
 
-Qué implica a favor:
+Cómo queda cada pieza:
 
-- **Permisos reales por registro.** Cada hilo se conecta al conjunto de puestos con derecho a verlo, y Knack filtra por el usuario conectado. Un gerente no puede ver lo que no le toca, ni con herramientas de desarrollador.
-- **Cuentas por persona, roles y 2FA**, con la posibilidad de SSO según el plan.
-- **No agrega herramienta nueva al equipo.** Ya entran a Knack todos los días para el SGD: no hay contraseña nueva ni curva de aprendizaje de plataforma, solo de pantallas.
-- **No agrega proveedor nuevo que facturar, vigilar y heredar.** Para su objetivo de que la empresa opere sin usted, esto pesa más que cualquier ventaja técnica.
-- **No requiere construir un servicio propio.** La ingesta sigue siendo una rutina de Claude, como hoy.
-- El costo adicional probablemente sea cero o cercano a cero, según el cupo de registros del plan vigente.
+| Pieza | Hoy | Propuesto |
+|---|---|---|
+| Interfaz | Página de 1.263 líneas en el artefacto | **La misma página**, servida como sitio estático e instalable en el celular (PWA) |
+| Capa de datos | `claude.use("db")` | Capa de traducción de ~100 líneas sobre `supabase-js`, con los mismos verbos |
+| Base | Base del artefacto, sin permisos por fila | PostgreSQL con seguridad por fila |
+| Identidad | Dueño del artefacto | Inicio de sesión con la cuenta Microsoft 365 de la empresa (Entra), MFA de Entra |
+| Tiempo real | `onSnapshot` | Realtime de Supabase, mismo comportamiento |
+| Ingesta | Rutinas de Claude leyendo su buzón | Igual al inicio; después, función programada con la aplicación de servicio (§4) |
 
-Qué implica en contra, dicho sin adorno:
+La estructura de datos puede conservar la forma actual: una tabla de documentos con `coleccion`, `id` y el contenido en JSON, más columnas derivadas para los campos que gobiernan los permisos (`puesto`, `solicitante`, `confidencial`, `visible_para`). Así la capa de traducción queda trivial y la regla de visibilidad de §6 se escribe **una sola vez**, como política de la base, y se aplica a todo: a la página, a las rutinas y a cualquier cosa que se conecte después. Eso es exactamente lo que la base del artefacto no puede hacer.
 
-- **Las pantallas de Knack son más rígidas que la página actual.** La página de hoy está muy afinada: edición en la misma fila, colores por estado, subtareas bajo su madre, bitácora del 1:1. Reproducir todo eso en Knack toma trabajo y algunas cosas quedarán menos cómodas. Es el costo real de esta opción y conviene medirlo en el piloto antes de migrar todo.
-- **La ingesta sigue corriendo dentro de una sesión de Claude**, con el consumo contra la suscripción. Procesar cinco buzones en vez de uno multiplica ese consumo: con el volumen medido en octubre (~85 correos internos de personas en dos semanas en su buzón **[H]**), cinco buzones pueden rondar 300–500 correos al mes **[S]**. Existe el riesgo de topar con los límites de uso de la suscripción y que la lectura nocturna falle en silencio. Mitigación: aviso al celular cuando una corrida falle, que ya existe, y escalonar la lectura por buzón.
-- Depende de la API de Knack y de sus límites de llamadas. Habrá que medirlo con una corrida real.
-- Es un paso intermedio. Si en la Fase 3 se abre a toda la organización, probablemente se migre a una aplicación propia.
+A favor:
 
-Plazo estimado **[S]**: 3–5 semanas, más 2 semanas de piloto.
+- Se conserva el front end que ya funciona y que el equipo de la Gerencia General conoce.
+- Permisos por fila de verdad, escritos una vez.
+- SSO con Microsoft 365: sin contraseña nueva, y la baja en Entra corta el acceso el mismo día.
+- La ingesta puede salir de la suscripción de Claude y pasar a la Claude API en lote, 50% más barata, sin topar límites de uso.
+- Escala al nivel 3 y a la organización completa sin rediseño. Es la Fase 1 de la propuesta, no un paso intermedio.
+- Costo bajo: Supabase Pro USD 25 al mes (₡12.700) **[S]**; alojamiento estático en Cloudflare Pages, sin costo. Más el consumo de IA.
 
-### C. Fase 1 completa — el destino, no el siguiente paso
+En contra, dicho sin adorno:
 
-Next.js + Supabase + Vercel + Entra, como está diseñado en §6 y §7 de la propuesta.
+- Son dos servicios nuevos a nombre de la empresa (Supabase y el alojamiento) más la cuenta de Claude API, con sus accesos de respaldo y su facturación. Administración que hoy no existe.
+- La capa de traducción es código nuevo: si se equivoca, los síntomas son datos que no se guardan. Hay que probarla antes de migrar.
+- Las políticas de seguridad por fila hay que probarlas con cuentas de prueba de cada nivel. Un error ahí es una fuga, no una molestia.
+- Supabase y Cloudflare son proveedores fuera de Costa Rica, con los datos personales que eso implica. Conviene mencionarlo en la política de tratamiento de datos.
 
-Qué implica a favor:
-
-- Seguridad por fila en la base de datos, con la regla de visibilidad escrita una sola vez y aplicada a todo.
-- Identidad con Entra y MFA de la empresa.
-- La ingesta corre como servicio propio con credenciales de la empresa, no dentro de la sesión de nadie. Puede usar la Batch API de Claude, 50% más barata, y no consume la suscripción.
-- La interfaz se construye a la medida: se conserva todo lo bueno de la página actual.
-- Escala a la organización completa sin rediseño.
-
-Qué implica en contra:
-
-- **8–12 semanas** y requiere un desarrollador o un proveedor, porque es más de lo que conviene llevar desde sesiones de Claude Code sin alguien que lo sostenga.
-- Infraestructura nueva: USD 45–70 al mes (₡22.800–35.500) **[S]**, más el consumo de la Claude API, estimado en USD 50–150 al mes (₡25.400–76.100) para cinco buzones **[S]**, más el desarrollo.
-- Cuatro servicios nuevos que administrar, facturar y heredar: Anthropic API, Supabase, Vercel y el registro de la aplicación en Entra.
-- Es tiempo y atención suya en el peor momento: usted está sacando la operación de encima, no metiéndose en un proyecto de software de tres meses.
+Plazo estimado **[S]**: 2–3 semanas para tener la página corriendo sobre Supabase con los cuatro usuarios y los permisos aplicados. El detalle por etapas, en §9.
 
 ### Recomendación del eje 1
 
-**B ahora, C como destino declarado.** Knack resuelve el problema de permisos, que es el bloqueante real, sin pedirle a usted tres meses ni cuatro proveedores nuevos. Nada se pierde en el camino: el modelo de datos, la regla de visibilidad y las rutinas de ingesta son los mismos en B y en C. Lo que se migraría después son las pantallas.
-
-Condición para que la recomendación se sostenga: que el piloto de dos semanas confirme que las pantallas de Knack no degradan el uso diario. Si lo degradan, la conversación vuelve a C con información real y no con suposiciones.
+**C.** Con el hallazgo de la portabilidad, es a la vez la opción más robusta y una de las más rápidas. Deja de ser "el destino a dos o tres meses" para ser el siguiente paso.
 
 ## 4. Eje 2 · Quién tiene la llave de los buzones
 
@@ -202,29 +199,51 @@ Nadie comparte cuenta. Las cuentas de rol (`bodega@`, `produccion@`, `ventas1-4@
 
 ## 9. Pasos
 
-**Paso 0 — Recuperar el código.** Hecho el 27 de noviembre: la página publicada volvió al repositorio con los cambios de noviembre que no estaban versionados, y se corrigieron las URL del artefacto.
+Tres etapas, con valor entregado al final de cada una.
 
-**Paso 1 — Política de uso y criterio legal (en paralelo con todo lo demás, bloquea el paso 6).** RRHH redacta; abogado laboralista revisa; se comunica a los cuatro antes de leer un solo correo suyo.
+### Etapa 1 · La herramienta sobre Supabase, solo para usted (2–3 semanas)
 
-**Paso 2 — Revisar los permisos del conector en Entra.** Decidir si se recorta `Mail.ReadWrite` y `Mail.Send`. Independiente de esta fase, pero pendiente desde hoy.
+0. **Recuperar el código.** Hecho el 27 de noviembre.
+1. **Crear las cuentas a nombre de HR Suplidora:** Supabase, Cloudflare Pages y Claude API, con los responsables de §8 de la propuesta (titular y respaldo). Sin esto no arranca nada.
+2. **Depurar datos (3–5 días, con usted):** llenar `solicitante` en los 196 hilos; revisar uno por uno los confidenciales; resolver "Ejecutivos de Ventas", que hoy agrupa cuatro correos en un puesto sin ocupante **[H]**, y los puestos `info` y `ventas` sin ocupante; confirmar la cadena de mando.
+3. **Montar la base:** estructura, columnas derivadas y políticas de seguridad por fila con la regla de §6.
+4. **Capa de traducción y SSO:** la página actual, sin cambios de interfaz, hablando con Supabase y con inicio de sesión de Microsoft 365.
+5. **Migrar** los 196 hilos, 15 proyectos, 13 puestos y las áreas. El artefacto queda congelado como respaldo dos semanas.
+6. **Reapuntar las rutinas de Claude.** Siguen leyendo su buzón en solo lectura y escriben ahora contra Supabase. La llave de escritura va como variable de entorno de la sesión, **nunca en el texto de la rutina**, que queda guardado y a la vista.
+7. **Probar los permisos con cuentas de prueba** de cada nivel, antes de que entre nadie.
 
-**Paso 3 — Depurar datos (3–5 días, con usted).** Llenar `solicitante` en los 196 hilos; revisar uno por uno los confidenciales; resolver "Ejecutivos de Ventas", que hoy agrupa cuatro correos en un puesto sin ocupante **[H]**, y los puestos `info` y `ventas` sin ocupante; confirmar la cadena de mando de los 13 puestos.
+Al cerrar la etapa 1 usted tiene la misma herramienta de hoy, con la base lista para abrirse.
 
-**Paso 4 — Construir en Knack (3–4 semanas).** Estructura, roles y permisos por registro; pantallas: Mis tareas, Lo que pedí, Mi equipo, Espera mi decisión, Borrador, y la consolidada para usted. Probar los permisos con cuentas de prueba de cada nivel **antes** de cargar datos reales.
+### Etapa 2 · Apertura a los cuatro (2 semanas)
 
-**Paso 5 — Migrar (2 días).** 196 hilos, 15 proyectos, 13 puestos y las áreas. La base del artefacto queda congelada como respaldo dos semanas.
+8. **Política de uso y criterio legal.** RRHH redacta, abogado laboralista revisa, se comunica a los cuatro. Bloquea la etapa 3, conviene arrancarla desde la etapa 1.
+9. **Piloto con Operaciones, dos semanas.** Jeffry es el administrador de respaldo y tiene reportes propios, así que prueba los dos niveles. Criterio de paso: entra solo, no ve nada que no deba ver, y llega al 1:1 con su lista al día sin que usted se la pida.
+10. **Apertura a los cuatro.** Capacitación de 30 minutos por persona.
 
-**Paso 6 — Reapuntar las rutinas (3–5 días).** Siguen leyendo su buzón en solo lectura, ahora escribiendo contra Knack. **Todavía sin los buzones de ellos.**
+### Etapa 3 · La lectura de sus buzones (2–3 semanas)
 
-**Paso 7 — Piloto con Operaciones, dos semanas.** Jeffry es el administrador de respaldo de §8 y tiene reportes propios. Criterio de paso: entra solo, no ve nada que no deba ver, llega al 1:1 con su lista actualizada sin que usted se la pida, y las pantallas de Knack no le estorban.
+11. **Registrar la aplicación de servicio en Entra**, solo lectura, limitada por RBAC a los cinco buzones, con autenticación por certificado.
+12. **Mover la ingesta a una función programada** que use esa aplicación y la Claude API en lote. El procedimiento ya está escrito en `fase0/RUTINA.md`: pasa de ser instrucción de una rutina a ser el prompt de la función.
+13. **Encender los buzones de uno en uno**, una semana cada uno, revisando duplicados y falsos positivos. El de RRHH de último, con la regla de confidencial por defecto.
+14. **Retirar la delegación** sobre los buzones y revisar los permisos del conector en Entra (§2.3).
 
-**Paso 8 — Apertura a los cuatro (1 semana).** Capacitación de 30 minutos por persona.
+### Después
 
-**Paso 9 — Encender la lectura de sus buzones, de uno en uno.** Solo con el paso 1 cerrado. Un buzón por semana, revisando duplicados y falsos positivos antes de encender el siguiente. El de RRHH, de último y con la regla de confidencial por defecto.
+15. **Que funcione sin usted:** administrador de respaldo con acceso pleno, alta y baja de usuarios en manos de RRHH, respaldo semanal exportable, documentación en `docs/operacion.md`. Mientras este paso no cierre, la herramienta depende de usted.
+16. **Nivel 3**, cuando los cuatro lleven cuatro semanas usándola.
 
-**Paso 10 — Aplicación de servicio en Entra y retiro de la delegación.** Con fecha escrita desde el paso 9.
+### Costo mensual al cerrar la etapa 3 **[S]**
 
-**Paso 11 — Que funcione sin usted.** Administrador de respaldo con acceso pleno, alta y baja de usuarios en manos de RRHH, respaldo semanal exportable, documentación en `docs/operacion.md`. Mientras este paso no cierre, la herramienta sigue dependiendo de usted.
+| Rubro | USD | CRC |
+|---|---|---|
+| Supabase Pro | 25 | ₡12.700 |
+| Alojamiento estático (Cloudflare Pages) | 0 | ₡0 |
+| Claude API, cinco buzones en lote | 50–150 | ₡25.400–76.100 |
+| **Total** | **75–175** | **₡38.000–88.800** |
+
+Tipo de cambio de referencia ₡507 por USD, el de la propuesta de octubre **[S]**; hay que actualizarlo. Una variación de ₡20 mueve el total entre ₡1.500 y ₡3.500 al mes. Es gasto en dólares contra ingresos en colones: si el colón se deprecia, sube sin que nadie decida nada.
+
+Comparación: el camino del artefacto espejo costaba USD 100–120 al mes solo en asientos de Claude, sin resolver los permisos.
 
 ## 10. Riesgos
 
