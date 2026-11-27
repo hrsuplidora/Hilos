@@ -85,12 +85,13 @@ select hilos.probar('RRHH ve su borrador y no el de la GG', :RH,
 select hilos.probar('Comercial no ve ningún borrador ajeno', :COM,
   'select count(*)::text from hilos.docs where coleccion=''borrador''', '0');
 
--- 12. Publicación del lunes: la propia; la consolidada solo la Gerencia General.
-select hilos.probar('RRHH ve solo su publicación', :RH,
-  'select string_agg(id, '','' order by id) from hilos.docs where coleccion=''publicaciones''',
-  '2026-11-23-rrhh');
-select hilos.probar('GG ve las dos publicaciones', :GG,
-  'select count(*)::text from hilos.docs where coleccion=''publicaciones''', '2');
+-- 12. Publicación del lunes: hoy es solo la marca de que la corrida terminó,
+-- sin contenido. La ve cualquier persona activa; nadie puede escribirla salvo la GG.
+select hilos.probar('Almacén ve la marca del lunes', :BOD,
+  'select count(*)::text from hilos.docs where coleccion=''publicaciones''', '1');
+select hilos.probar('Operaciones NO escribe la marca del lunes', :OPE,
+  'with u as (update hilos.docs set data = data || ''{"generada":"falsa"}''::jsonb
+              where coleccion=''publicaciones'' returning 1) select count(*)::text from u', '0');
 
 -- 13. Catálogos: los lee cualquier persona activa.
 select hilos.probar('Almacén lee áreas y proyectos', :BOD,

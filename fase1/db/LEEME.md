@@ -29,4 +29,4 @@ Que la Gerencia General ve todo; que un gerente ve lo suyo, lo de sus reportes, 
 ## Dos puntos que las pruebas dejan a la vista
 
 1. **Un confidencial de un reporte no lo ve su jefa.** La prueba "RRHH NO ve el confidencial de SIG" pasa porque así está escrita la regla: la confidencialidad gana sobre la jerarquía. Si se quiere lo contrario, se cambia una línea de `puede_ver`.
-2. **La publicación del lunes debe pasar a ser una por puesto** (`publicaciones/{fecha}-{puesto}`). Hoy es un solo documento con la sección de todos adentro, y eso no se puede repartir sin que cada quien lea la de los demás. Es un cambio en el Procedimiento B de `fase0/RUTINA.md`.
+2. **La "publicación del lunes" ya no lleva contenido.** Desde el 9 de noviembre de 2026 el documento es solo `{fecha, generada}`: la marca de que la corrida del lunes terminó. Los resúmenes y las preguntas sugeridas se retiraron por poco prácticos. La pestaña Publicación de la página es una **vista viva** calculada de los hilos, no la lectura de ese documento. Por eso la política la deja leer a cualquier persona activa: no hay nada que proteger y la cabecera la necesita. No hacen falta publicaciones por puesto.

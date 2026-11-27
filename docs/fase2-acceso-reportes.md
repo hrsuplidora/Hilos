@@ -248,6 +248,24 @@ Tipo de cambio de referencia ₡507 por USD, el de la propuesta de octubre **[S]
 | La herramienta se percibe como vigilancia | Criterios y finalidad comunicados antes, iguales para todos. Que la primera semana la use usted para rendir cuentas de **sus** tareas, no para cobrar las de ellos |
 | Usted deja de revisar y la base se desactualiza | La rendición de cuentas en el 1:1 es el control |
 
+## 10bis. Qué es la "publicación del lunes" hoy **[H]**
+
+Conviene fijarlo porque el nombre quedó describiendo algo que ya no existe.
+
+Hasta el 2 de noviembre de 2026 el documento `publicaciones/{fecha}` traía un resumen de la semana, preguntas sugeridas para cada 1:1 y una sección por puesto. La Gerencia General retiró todo eso por poco práctico. **Desde el 9 de noviembre el documento tiene dos campos: `fecha` y `generada`.** Es la marca de que la corrida del lunes terminó, nada más, y el aviso de las 6:45 la usa para confirmar que la publicación está lista.
+
+Lo que de verdad pasa los lunes es esto:
+
+1. **5:50 a. m.** — la rutina lee el correo del fin de semana y actualiza hilos y borrador (Procedimiento A), y deja la marca (Procedimiento B).
+2. **6:45 a. m.** — llega al celular una línea: cuántas decisiones esperan, cuántos vencidos y cuántos temas por confirmar.
+3. **La pestaña Publicación** de la página no lee ese documento: es una **vista viva** calculada de los hilos en el momento en que se abre, con tres secciones (Espera su decisión, Alertas, Resultados por medir), filtro por puesto y el botón de preparar correo.
+
+Consecuencias para esta fase:
+
+- **No hacen falta publicaciones por puesto.** Lo que antes propuse en ese sentido venía de §4.5 de la propuesta de octubre, no de cómo funciona la herramienta hoy. Queda sin efecto.
+- Cada reporte verá **la misma pestaña**, con las mismas tres secciones, filtrada por la regla de visibilidad. No hay que construir una vista nueva para ellos.
+- El aviso de las 6:45 habrá que replicarlo por persona cuando entren, con sus propios números. Eso sí es trabajo nuevo, y depende de que cada quien tenga dónde recibirlo.
+
 ## 11. Preguntas abiertas
 
 Respondidas el 27 de noviembre: plataforma pendiente de su visto bueno; plan de Knack se revisa después; alcance incluye los cinco buzones; solo reportes directos; tareas de la Gerencia General visibles completas.

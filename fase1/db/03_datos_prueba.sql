@@ -40,8 +40,8 @@ insert into hilos.docs (coleccion, id, data) values
  ('hilos','h-sub-bodega',   '{"num":12,"titulo":"Subtarea en Almacén","puesto":"bodega","solicitante":"rrhh","area":"RRHH","padre":"h-madre-conf","confidencial":false}'),
  ('borrador','b-de-gg',     '{"estado":"pendiente","propuesta":{"titulo":"Tema detectado en el buzón de la GG","puesto":"comercial","solicitante":"gg","area":"Comercial"}}'),
  ('borrador','b-de-rrhh',   '{"estado":"pendiente","propuesta":{"titulo":"Tema detectado en el buzón de RRHH","puesto":"bodega","solicitante":"rrhh","area":"RRHH"}}'),
- ('publicaciones','2026-11-23-rrhh', '{"fecha":"2026-11-23","puesto":"rrhh","resumen":"Semana de RRHH"}'),
- ('publicaciones','2026-11-23',      '{"fecha":"2026-11-23","resumen":"Consolidada"}'),
+ -- La publicación del lunes es solo la marca de que la corrida terminó.
+ ('publicaciones','2026-11-23',      '{"fecha":"2026-11-23","generada":"2026-11-23T11:50:26Z"}'),
  ('areas','ar-rrhh',        '{"nombre":"RRHH","estado":"activa","orden":3}'),
  ('proyectos','pr-okr',     '{"nombre":"OKR 2027","estado":"abierto"}'),
  ('config','general',       '{"excluirRemitentes":["sgd@hrsuplidora.com"]}'),

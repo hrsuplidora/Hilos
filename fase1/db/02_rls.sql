@@ -112,9 +112,10 @@ create policy docs_lectura on hilos.docs for select using (
     -- El borrador es propuesta sin confirmar: solo lo ve quien lo pidió.
     when 'borrador' then hilos.mi_puesto() is not null
                      and (hilos.es_gg() or solicitante = hilos.mi_puesto())
-    -- Publicación del lunes: la suya cada quien. Las consolidadas no llevan
-    -- puesto y quedan solo para la Gerencia General.
-    when 'publicaciones' then hilos.es_gg() or puesto = hilos.mi_puesto()
+    -- Publicación del lunes: hoy es solo la marca de que la corrida terminó
+    -- ({fecha, generada}), sin resúmenes ni preguntas. No hay nada que proteger
+    -- y la cabecera de la página la necesita, así que la lee cualquier persona activa.
+    when 'publicaciones' then hilos.mi_puesto() is not null
     -- Registro de correos ya procesados: operativo, nadie más lo necesita.
     when 'ingesta' then hilos.es_gg()
     -- Catálogos y estado: los lee cualquier persona activa.
