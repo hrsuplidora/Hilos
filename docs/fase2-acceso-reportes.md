@@ -1,166 +1,257 @@
 # HILOS · Fase 2 · Acceso de los reportes directos
 
-Documento de decisión para la Gerencia General. 27 de noviembre de 2026.
+Documento de decisión para la Gerencia General. 27 de noviembre de 2026, ampliado el mismo día con las respuestas de la Gerencia General.
 
-Marcas: **[H]** hecho verificado en esta sesión · **[S]** supuesto o dato por verificar · **[D]** decisión pendiente suya.
+Marcas: **[H]** hecho verificado en esta sesión · **[S]** supuesto o dato por verificar · **[D]** decisión tomada.
 
-## 1. Qué se pide
+## 1. Alcance acordado **[D]**
 
-1. Que cada reporte directo vea y gestione las tareas bajo su responsabilidad, y anote avances antes del 1:1, para llegar a rendir cuentas y no a que le pregunten.
-2. Que cada reporte directo vea y gestione las tareas de **sus** reportes, igual que usted hoy ve las de ellos.
-3. Que cada quien vea **solo** lo que le toca dar seguimiento, incluidas las tareas que le pide alguien que no es su jefe (Carla le pide algo a Jeffry).
-4. Credenciales de acceso seguras.
+1. Cada reporte directo ve y gestiona las tareas bajo su responsabilidad, y anota avances antes del 1:1.
+2. Cada reporte directo ve y gestiona las tareas de sus reportes.
+3. **HILOS también lee los correos de los cuatro reportes directos**, para darles el mismo recurso de seguimiento que hoy tiene la Gerencia General. Cinco buzones en total.
+4. Por ahora solo entran los cuatro reportes directos. El nivel 3 (Almacén, Manufactura, SIG, Mercadeo, Diseño, Ventas) queda para después.
+5. Los reportes ven **completas** las tareas cuyo responsable es la Gerencia General y que tocan su área: si la Gerencia les debe algo, también les rinde cuentas.
+6. Credenciales de acceso seguras.
 
-## 2. Hallazgo bloqueante: la plataforma actual no puede hacerlo **[H]**
+El punto 3 es el que más cambia el diseño, y por eso esta decisión tiene **dos ejes independientes**, no uno:
 
-HILOS vive hoy como una página publicada de Claude (`https://claude.ai/artifact/K4cYmF4AvWYcJeHApZtVcF`) con la base de datos de artefactos. Verifiqué el contrato de esa base de datos en esta sesión (runtime 0.2.99).
+- **Eje 1 — dónde viven los datos y los permisos:** artefacto de Claude, Knack o aplicación propia.
+- **Eje 2 — quién tiene la llave de los buzones:** delegación a la cuenta de la Gerencia General, la cuenta de cada persona, o una aplicación de servicio registrada en Entra.
 
-Los permisos de esa base se declaran **por ruta y por nivel de uso compartido**: `view`, `interact`, `admin`, `owner`, más el subárbol privado de cada persona (`data/users/<id>/`). No existe permiso por fila, ni por persona, ni por jerarquía.
+Se pueden combinar casi en cualquier orden. Confundirlos es lo que hace que la decisión parezca más grande de lo que es.
 
-Consecuencia concreta: si comparto la página con Allison, Jeffry, Carla y Pamela con nivel Contributor —el mínimo que les permite escribir—, **las cuatro personas pueden leer los 196 hilos completos**, incluidos los marcados como confidenciales. Hoy hay hilos con el nombre de una colaboradora y su incapacidad médica (#194), y la base guarda cifras de planilla y costos. Filtrar en pantalla no protege nada: el dato viaja al navegador y cualquiera lo lee con las herramientas de desarrollador del propio navegador.
+## 2. Hallazgos verificados
 
-Dicho de otra forma: la regla de §4.10 de la propuesta —"los permisos se aplican en la base de datos, no solo en pantalla"— **no es implementable en la plataforma actual**. Compartir la página tal como está sería una fuga de datos personales sensibles, no un avance de fase.
+### 2.1 La base de datos del artefacto no admite permisos por fila **[H]**
 
-Hallazgo secundario **[H]**: el repositorio está desactualizado respecto de la página en vivo. La página publicada tiene la bitácora de sesiones del 1:1 (campo `sesiones`) y otros cambios de noviembre que no están en `fase0/hilos.html`. Antes de cualquier reconstrucción hay que devolver ese código al repositorio, o se pierde.
+Verifiqué el contrato de la base de datos de los artefactos de Claude (runtime 0.2.99). Los permisos se declaran por ruta y por nivel de uso compartido: `view`, `interact`, `admin`, `owner`, más el subárbol privado de cada persona. **No hay permiso por fila, por persona ni por jerarquía.**
 
-## 3. Tres caminos
+Compartir la página actual con los cuatro reportes, con el nivel mínimo que les permite escribir, les da acceso de lectura a los 196 hilos completos, confidenciales incluidos. Hoy hay hilos con el nombre de una colaboradora y su incapacidad (#194). Filtrar en pantalla no protege: el dato viaja al navegador.
 
-| | A. Artefactos espejo | B. Knack | C. Fase 1 completa |
-|---|---|---|---|
-| **Cómo funciona** | Un artefacto por gerencia, con solo las tareas de esa rama, sincronizado desde el suyo por una rutina | Una app nueva en el Knack de la empresa, con roles, login y filtros por usuario conectado | Next.js + Supabase + Entra, como está diseñado en §6 y §7 de la propuesta |
-| **Seguridad real** | La frontera es a quién se comparte cada página. Dentro de un espejo, todos ven todo | Permiso por registro con campo de conexión al usuario; roles y 2FA | Seguridad por fila en la base (RLS), MFA de Entra |
-| **Quién administra** | Usted o quien tenga la cuenta Claude | RRHH/SIG ya administran Knack | Requiere desarrollador o proveedor |
-| **Costo mensual adicional [S]** | Asiento Claude Teams por persona (USD 25–30 c/u ≈ ₡12.700–15.200) → 4 reportes: USD 100–120 ≈ ₡50.700–60.800 | Depende del plan Knack vigente; posiblemente cero si hay cupo de registros | USD 45–70 ≈ ₡22.800–35.500 de infraestructura, más el desarrollo |
-| **Tiempo [S]** | 2–3 semanas | 3–5 semanas | 8–12 semanas |
-| **Riesgo principal** | Dos copias de la verdad: la sincronización se rompe en silencio y un error del filtro expone un confidencial | Construir pantallas en Knack es más lento y rígido que la página actual; se pierde parte de la comodidad de uso | Plazo, costo y dependencia de un tercero |
-| **¿Sobrevive sin usted?** | No. Usted queda de administrador de la sincronización | Sí. Es la herramienta que el equipo ya administra | Sí, con el respaldo de §8 |
+Con el punto 3 del alcance esto empeora de golpe. Si HILOS lee el buzón `recursoshumanos@`, cada incapacidad, cada tema disciplinario y cada conversación de salarios entra a la base como hilo. En una base sin permisos por fila, eso queda a la vista de los otros tres gerentes.
 
-Tipo de cambio de referencia: ₡507 por USD, el mismo de la propuesta de octubre **[S]**. Hay que actualizarlo; una variación de ₡20 mueve el costo del camino A en unos ₡2.000–2.400 al mes.
+**Conclusión: el camino del artefacto queda descartado.** No por comodidad, sino porque no hay forma de cumplir la regla de confidencialidad.
 
-## 4. Recomendación
+### 2.2 El conector de Microsoft 365 sí puede leer otros buzones **[H]**
 
-**Camino B: reconstruir HILOS como app en Knack**, conservando las rutinas de Claude para la lectura del correo y la redacción de la publicación del lunes.
+La búsqueda de correo del conector acepta el parámetro `mailboxOwnerEmail`, y el permiso `Mail.Read.Shared` está concedido hoy a la cuenta de la Gerencia General. Es decir: si a `jmunoz@` se le da acceso delegado sobre los buzones de los cuatro reportes, **las rutinas actuales de Claude podrían leer los cinco buzones sin construir nada nuevo**.
 
-Razones, en orden de peso:
+Eso es técnicamente posible. Si es conveniente, es otra discusión: §4.
 
-1. **Es lo único que cumple el requisito de seguridad sin construir infraestructura nueva.** Knack tiene cuentas por persona, roles y permisos por registro.
-2. **No le agrega administración a usted.** El equipo ya entra a Knack todos los días para el SGD; no hay herramienta nueva que aprender, ni contraseña nueva, ni proveedor nuevo que facturar y vigilar. Esto es lo que más pesa frente a su proceso de delegación: una herramienta que depende de su cuenta personal de Claude para que los demás la vean es exactamente lo contrario de lo que usted necesita.
-3. **No compromete capital ni energía gerencial** más allá de la construcción inicial.
-4. La Fase 1 completa (camino C) sigue siendo el destino si Knack se queda corto, y nada de lo que se haga en B se pierde: el modelo de datos y las rutinas son los mismos.
+### 2.3 El conector tiene hoy permisos de escritura sobre el correo **[H]**
 
-Contra: las pantallas de Knack son menos cómodas que la página actual, que está muy afinada. Eso es un costo real de usabilidad y hay que decirlo antes, no después. Por eso el piloto del paso 6.
+Los permisos concedidos hoy incluyen `Mail.ReadWrite` y `Mail.Send`, además de `Mail.Read`. La propuesta y `fase0/RUTINA.md` dicen que el conector quedó en solo lectura y que no se aprobó `Mail.ReadWrite`; eso ya no es cierto, o nunca lo fue del todo.
 
-Lo que **no** recomiendo es el camino A. Resuelve la demostración pero no el problema: deja dos copias de la verdad, le deja a usted la sincronización encima y, el día que el filtro falle, el dato que se expone es una incapacidad o un salario.
+En la práctica el buzón no se ha tocado porque las rutinas tienen prohibido escribir, pero **la barrera es procedimental, no técnica**: hoy una sesión de Claude con ese conector puede enviar correo desde su cuenta. Conviene revisarlo en Entra y decidir si se recorta. Es un pendiente de seguridad independiente de esta fase.
 
-## 5. Regla de visibilidad (vale para cualquier plataforma)
+## 3. Eje 1 · Dónde viven los datos y los permisos
 
-Una persona que ocupa el puesto P ve el hilo H si se cumple **al menos una**:
+### A. Artefacto espejo — descartado
 
-1. `H.puesto` es P, o es un puesto que cuelga de P en la cadena de mando (sus reportes, y los reportes de ellos hasta el nivel que se defina).
-2. `H.solicitante` es P. Esto cubre el caso de Carla pidiéndole algo a Jeffry: Carla lo ve aunque Jeffry no le reporte.
+La idea era un artefacto por gerencia, con solo las tareas de esa rama, sincronizado desde el suyo por una rutina.
+
+Implicaciones:
+
+- La frontera de seguridad sería a quién se comparte cada página, no una regla de la base. Dentro de cada espejo todos ven todo, así que la confidencialidad del buzón de RRHH no se puede sostener.
+- Dos copias de la verdad. Si usted cambia una fecha en el maestro y Carla la cambia en su espejo en la misma noche, la sincronización resuelve por última escritura y alguien pierde su cambio sin enterarse.
+- Cada reporte necesitaría un asiento de Claude Teams: USD 25–30 por persona al mes **[S]**, unos USD 100–120 (₡50.700–60.800) por los cuatro.
+- Lo deja a usted de administrador de la sincronización. Cada falla nocturna es una llamada a usted.
+
+Con el alcance acordado no es viable. Lo dejo documentado para que no vuelva a aparecer como atajo.
+
+### B. Knack — recomendado
+
+Una aplicación nueva en el Knack de la empresa, con la lógica de HILOS. Las rutinas de Claude siguen leyendo correo y escribiendo, ahora contra Knack por su API.
+
+Qué implica a favor:
+
+- **Permisos reales por registro.** Cada hilo se conecta al conjunto de puestos con derecho a verlo, y Knack filtra por el usuario conectado. Un gerente no puede ver lo que no le toca, ni con herramientas de desarrollador.
+- **Cuentas por persona, roles y 2FA**, con la posibilidad de SSO según el plan.
+- **No agrega herramienta nueva al equipo.** Ya entran a Knack todos los días para el SGD: no hay contraseña nueva ni curva de aprendizaje de plataforma, solo de pantallas.
+- **No agrega proveedor nuevo que facturar, vigilar y heredar.** Para su objetivo de que la empresa opere sin usted, esto pesa más que cualquier ventaja técnica.
+- **No requiere construir un servicio propio.** La ingesta sigue siendo una rutina de Claude, como hoy.
+- El costo adicional probablemente sea cero o cercano a cero, según el cupo de registros del plan vigente.
+
+Qué implica en contra, dicho sin adorno:
+
+- **Las pantallas de Knack son más rígidas que la página actual.** La página de hoy está muy afinada: edición en la misma fila, colores por estado, subtareas bajo su madre, bitácora del 1:1. Reproducir todo eso en Knack toma trabajo y algunas cosas quedarán menos cómodas. Es el costo real de esta opción y conviene medirlo en el piloto antes de migrar todo.
+- **La ingesta sigue corriendo dentro de una sesión de Claude**, con el consumo contra la suscripción. Procesar cinco buzones en vez de uno multiplica ese consumo: con el volumen medido en octubre (~85 correos internos de personas en dos semanas en su buzón **[H]**), cinco buzones pueden rondar 300–500 correos al mes **[S]**. Existe el riesgo de topar con los límites de uso de la suscripción y que la lectura nocturna falle en silencio. Mitigación: aviso al celular cuando una corrida falle, que ya existe, y escalonar la lectura por buzón.
+- Depende de la API de Knack y de sus límites de llamadas. Habrá que medirlo con una corrida real.
+- Es un paso intermedio. Si en la Fase 3 se abre a toda la organización, probablemente se migre a una aplicación propia.
+
+Plazo estimado **[S]**: 3–5 semanas, más 2 semanas de piloto.
+
+### C. Fase 1 completa — el destino, no el siguiente paso
+
+Next.js + Supabase + Vercel + Entra, como está diseñado en §6 y §7 de la propuesta.
+
+Qué implica a favor:
+
+- Seguridad por fila en la base de datos, con la regla de visibilidad escrita una sola vez y aplicada a todo.
+- Identidad con Entra y MFA de la empresa.
+- La ingesta corre como servicio propio con credenciales de la empresa, no dentro de la sesión de nadie. Puede usar la Batch API de Claude, 50% más barata, y no consume la suscripción.
+- La interfaz se construye a la medida: se conserva todo lo bueno de la página actual.
+- Escala a la organización completa sin rediseño.
+
+Qué implica en contra:
+
+- **8–12 semanas** y requiere un desarrollador o un proveedor, porque es más de lo que conviene llevar desde sesiones de Claude Code sin alguien que lo sostenga.
+- Infraestructura nueva: USD 45–70 al mes (₡22.800–35.500) **[S]**, más el consumo de la Claude API, estimado en USD 50–150 al mes (₡25.400–76.100) para cinco buzones **[S]**, más el desarrollo.
+- Cuatro servicios nuevos que administrar, facturar y heredar: Anthropic API, Supabase, Vercel y el registro de la aplicación en Entra.
+- Es tiempo y atención suya en el peor momento: usted está sacando la operación de encima, no metiéndose en un proyecto de software de tres meses.
+
+### Recomendación del eje 1
+
+**B ahora, C como destino declarado.** Knack resuelve el problema de permisos, que es el bloqueante real, sin pedirle a usted tres meses ni cuatro proveedores nuevos. Nada se pierde en el camino: el modelo de datos, la regla de visibilidad y las rutinas de ingesta son los mismos en B y en C. Lo que se migraría después son las pantallas.
+
+Condición para que la recomendación se sostenga: que el piloto de dos semanas confirme que las pantallas de Knack no degradan el uso diario. Si lo degradan, la conversación vuelve a C con información real y no con suposiciones.
+
+## 4. Eje 2 · Quién tiene la llave de los buzones
+
+Esta es la decisión que su punto 3 abre, y pesa más que la del eje 1, porque es la que tiene consecuencias laborales.
+
+### i. Delegación a la cuenta de la Gerencia General
+
+A `jmunoz@` se le da acceso delegado sobre los cuatro buzones y las rutinas actuales los leen con `mailboxOwnerEmail`. **[H]** Técnicamente funciona hoy, sin construir nada.
+
+Implicaciones:
+
+- Usted queda con acceso de lectura **a todo** el correo de sus cuatro reportes, no solo a lo que HILOS procesa: lo personal, los temas que RRHH maneja sobre usted mismo, una queja contra usted, una consulta legal de un colaborador. No es lo que usted quiere, pero es lo que la delegación concede.
+- Frente a un reclamo laboral, la pregunta no será qué leyó HILOS sino qué podía leer usted. La respuesta sería "todo".
+- Lo vuelve a usted el punto único de acceso: si su cuenta se desactiva, la ingesta de los cinco buzones se cae.
+- Es la opción más rápida y la de menor costo.
+
+### ii. Cada persona lee su propio buzón
+
+Cada reporte tiene su asiento de Claude, conecta su propio Microsoft 365 y una rutina en su sesión lee **su** correo y escribe en la base común.
+
+Implicaciones:
+
+- Nadie lee el correo de nadie. Es la opción más limpia en lo laboral.
+- Costo de asientos: USD 100–120 al mes (₡50.700–60.800) **[S]**.
+- **Rompe la barrera anti-duplicados.** El diseño de §4bis depende de que una sola tarea lea todos los buzones en orden contra un registro único. Con cinco sesiones leyendo en paralelo, el mismo correo interno entra dos veces (el enviado de uno es el recibido de otro) y se crean hilos duplicados. Hay arreglo, pero es trabajo adicional y frágil.
+- Cinco puntos de falla: basta que alguien desconecte su conector para que su seguimiento deje de alimentarse, probablemente sin que nadie lo note.
+
+### iii. Aplicación de servicio registrada en Entra
+
+Una aplicación de HR Suplidora con permiso de solo lectura, limitada por RBAC a los cinco buzones autorizados, con autenticación por certificado. Es lo que dice §6 de la propuesta.
+
+Implicaciones:
+
+- **Ninguna persona tiene la llave.** La tiene la empresa, el acceso está limitado a los buzones autorizados y queda registrado. Es la respuesta correcta a un reclamo laboral y a una auditoría.
+- Sobrevive a cualquier salida, la suya incluida.
+- Requiere un servicio que la use, porque el conector de Claude no puede autenticarse así. Eso significa el camino C, o un pequeño proceso programado aparte si se queda en Knack.
+- Administración de certificados y rotación. Es trabajo de infraestructura real, no de configuración.
+
+### Recomendación del eje 2
+
+**Empezar en (i) con límite de tiempo y pasar a (iii).** Concretamente: la delegación se habilita solo para el piloto y la apertura inicial, con fecha de corte escrita, y la aplicación de servicio se registra en paralelo. Si la empresa va a leer el correo de su gente de forma permanente, la llave no puede ser de una persona.
+
+Y antes de leer un solo correo de ellos, lo que sigue en §5.
+
+## 5. Lo laboral, que no es un trámite
+
+Leer el correo corporativo de los colaboradores con una herramienta automática es monitoreo. En Costa Rica eso exige, como mínimo:
+
+- Que esté previsto en el reglamento interno de trabajo o en una política escrita de uso de medios electrónicos.
+- **Comunicación previa, clara y comprobable** a cada persona: qué se lee, con qué finalidad, qué se guarda, quién lo ve y por cuánto tiempo. Previa, no el mismo día.
+- Finalidad limitada al seguimiento de compromisos de trabajo, no a evaluar conducta ni a fiscalizar.
+- Trato de datos personales conforme a la Ley 8968, porque los hilos de RRHH contienen datos sensibles (salud, incapacidades).
+
+Esto **requiere criterio de un abogado laboralista** antes del arranque, y la redacción debe hacerla RRHH. No lo sustituyo yo, y no es un paso que se pueda hacer después para regularizar.
+
+Regla técnica que conviene fijar de una vez: **todo hilo originado en el buzón `recursoshumanos@` nace confidencial por defecto**, y es RRHH quien lo desmarca. Es más barato desmarcar de más que filtrar de menos.
+
+## 6. Regla de visibilidad (vale para cualquier plataforma)
+
+Una persona que ocupa el puesto P ve el hilo H si se cumple al menos una:
+
+1. `H.puesto` es P, o es un puesto que cuelga de P en la cadena de mando.
+2. `H.solicitante` es P. Cubre el caso de Carla pidiéndole algo a Jeffry: Carla lo ve aunque Jeffry no le reporte.
 3. `H.decisionDe` es P.
 4. P está en `H.seguidores`.
 5. H es subtarea de un hilo que P ve: ve la subtarea completa y del padre solo número, título, puesto, estado y fecha.
+6. `H.puesto` es `gg` y `H.area` es el área de P. **[D]** Las ve completas.
 
-Y **no** la ve si `H.confidencial` es verdadero, salvo que sea la Gerencia General, el puesto responsable, o un puesto agregado explícitamente en `H.confidencialVisiblePara`. La confidencialidad gana sobre todo lo anterior, incluida la jerarquía.
+Y no la ve si `H.confidencial` es verdadero, salvo que sea la Gerencia General, el puesto responsable, o un puesto agregado en `H.confidencialVisiblePara`. La confidencialidad gana sobre todo lo anterior, incluida la jerarquía.
 
-Editar: el responsable, el solicitante y la cadena hacia arriba. Marcar o quitar confidencial: solo la Gerencia General y RRHH **[D]**.
+Editar: el responsable, el solicitante y la cadena hacia arriba.
 
-## 6. Cambios al modelo de datos que hacen falta
-
-Independientes de la plataforma; conviene hacerlos **antes** de migrar.
+## 7. Cambios al modelo de datos
 
 | Cambio | Por qué |
 |---|---|
-| Agregar `solicitante` a cada hilo | Hoy no existe: todo se asume pedido por la Gerencia General. Sin este campo la regla 2 no se puede evaluar y Carla no vería lo que ella misma pidió. Hay que llenarlo en los 196 hilos existentes: por omisión `gg`, y corregir a mano los que no lo sean |
-| Agregar `seguidores` y `confidencialVisiblePara` | Reglas 4 y la excepción de confidencialidad |
-| Agregar `visiblePara`, calculado | Lista de puestos con derecho a ver el hilo, recalculada cada vez que cambia el responsable, el solicitante o la cadena de mando. Es lo que permite filtrar por registro en Knack sin recorrer el organigrama en cada consulta |
-| Separar **persona** de **puesto** | Los hilos son del puesto; el login y la evaluación son de la persona. Hace falta una tabla de personas con correo, puesto, estado y fecha de salida |
-| Bitácora de cambios con autor | Hoy `historial` es texto libre sin autor. Con varios usuarios hay que registrar quién cambió qué y cuándo. No es opcional: es lo que sostiene la evaluación de desempeño si alguna vez se cuestiona |
-| Decidir qué pasa con `sesiones` | La bitácora del 1:1 que usted escribe. Puede tener apreciaciones suyas que no estaban pensadas para que el reporte las lea **[D]** |
+| `solicitante` en cada hilo | Hoy no existe: todo se asume pedido por la Gerencia General. Sin él, la regla 2 no se evalúa y Carla no ve lo que ella pidió. Hay que llenarlo en los 196 hilos: por omisión `gg`, corrigiendo a mano los que no lo sean |
+| `seguidores` y `confidencialVisiblePara` | Regla 4 y la excepción de confidencialidad |
+| `visiblePara`, calculado | Lista de puestos con derecho a ver el hilo, recalculada cuando cambia el responsable, el solicitante o la cadena de mando. Es lo que permite el filtro por registro en Knack |
+| Tabla de personas, separada de puestos | Los hilos son del puesto; el login y la evaluación son de la persona |
+| `buzonOrigen` en cada hilo | De cuál de los cinco buzones salió. Necesario para la regla de confidencialidad por defecto de RRHH y para auditar |
+| Bitácora de cambios con autor | Hoy `historial` es texto libre sin autor. Con cinco usuarios hay que registrar quién cambió qué. Es lo que sostiene la evaluación si alguna vez se cuestiona |
+| Registro único de correos procesados | Ya existe (`ingesta/{mes}`). Con cinco buzones es la pieza que evita duplicados y no puede partirse por buzón |
+| Decidir qué pasa con `sesiones` | La bitácora del 1:1 que usted escribe puede tener apreciaciones suyas no pensadas para que el reporte las lea **[D pendiente]** |
 
-## 7. Identidad y credenciales
+## 8. Identidad y credenciales
 
-Recomendación: **inicio de sesión con la cuenta de Microsoft 365 de la empresa (SSO con Entra ID)**, no usuario y clave propios de la herramienta.
+Inicio de sesión con la cuenta de Microsoft 365 vía SSO, no usuario y clave propios: no hay contraseña nueva, y el día que alguien sale se desactiva en Entra y pierde HILOS en el mismo acto.
 
-- No hay contraseña nueva que la gente apunte en un papel.
-- El día que alguien sale, se desactiva la cuenta de Microsoft y pierde el acceso a HILOS en el mismo acto. Con clave propia, el acceso queda vivo hasta que alguien se acuerde de quitarlo.
-- La MFA ya es la de Entra.
+Por verificar **[S]**: que el plan de Knack incluya SSO y que las licencias de Microsoft 365 permitan registrar una aplicación SAML/OAuth2 propia.
 
-Por verificar antes de comprometerlo **[S]**: que el plan vigente de Knack incluya SSO (suele ser una función de los planes superiores) y que las licencias de Microsoft 365 de la empresa permitan registrar una aplicación SAML/OAuth2 propia.
+Si no está disponible: cuenta en Knack con correo corporativo, contraseña propia, 2FA obligatoria para toda la aplicación y procedimiento escrito de baja el mismo día de la salida, a cargo de RRHH.
 
-Si el SSO no está disponible: cuenta en Knack con correo corporativo, contraseña propia y **2FA obligatoria para toda la aplicación**, más un procedimiento escrito de baja el mismo día de la salida, a cargo de RRHH.
+Nadie comparte cuenta. Las cuentas de rol (`bodega@`, `produccion@`, `ventas1-4@`) sirven para asociar correos a puestos, no para iniciar sesión.
 
-En cualquier caso, nadie comparte cuenta. Las cuentas de rol (`bodega@`, `produccion@`, `ventas1-4@`) sirven para asociar correos a puestos, no para iniciar sesión.
+## 9. Pasos
 
-## 8. Pasos
+**Paso 0 — Recuperar el código.** Hecho el 27 de noviembre: la página publicada volvió al repositorio con los cambios de noviembre que no estaban versionados, y se corrigieron las URL del artefacto.
 
-**Paso 0 — Recuperar el código (1 día).** Traer la página publicada al repositorio y hacer commit. Hoy el repositorio no tiene los cambios de noviembre.
+**Paso 1 — Política de uso y criterio legal (en paralelo con todo lo demás, bloquea el paso 6).** RRHH redacta; abogado laboralista revisa; se comunica a los cuatro antes de leer un solo correo suyo.
 
-**Paso 1 — Decidir plataforma y alcance.** Es lo único que bloquea todo lo demás. Ver las preguntas de §10.
+**Paso 2 — Revisar los permisos del conector en Entra.** Decidir si se recorta `Mail.ReadWrite` y `Mail.Send`. Independiente de esta fase, pero pendiente desde hoy.
 
-**Paso 2 — Depurar datos (3–5 días, con usted).** Llenar `solicitante` en los 196 hilos; revisar uno por uno los marcados confidenciales y decidir quién los ve; resolver los puestos sin ocupante (`info`, `ventas`) y el puesto "Ejecutivos de Ventas", que hoy agrupa cuatro correos en un solo puesto sin ocupante **[H]**; confirmar la cadena de mando de los 13 puestos.
+**Paso 3 — Depurar datos (3–5 días, con usted).** Llenar `solicitante` en los 196 hilos; revisar uno por uno los confidenciales; resolver "Ejecutivos de Ventas", que hoy agrupa cuatro correos en un puesto sin ocupante **[H]**, y los puestos `info` y `ventas` sin ocupante; confirmar la cadena de mando de los 13 puestos.
 
-**Paso 3 — Construir (3–4 semanas).** Estructura de datos, roles y permisos por registro; pantallas: Mis tareas, Lo que pedí, Mi equipo, Espera mi decisión, Borrador, y la vista consolidada para usted. Probar los permisos con cuentas de prueba de cada nivel **antes** de cargar datos reales.
+**Paso 4 — Construir en Knack (3–4 semanas).** Estructura, roles y permisos por registro; pantallas: Mis tareas, Lo que pedí, Mi equipo, Espera mi decisión, Borrador, y la consolidada para usted. Probar los permisos con cuentas de prueba de cada nivel **antes** de cargar datos reales.
 
-**Paso 4 — Migrar (2 días).** Los 196 hilos, 15 proyectos, 13 puestos y las áreas. La base actual queda congelada como respaldo dos semanas.
+**Paso 5 — Migrar (2 días).** 196 hilos, 15 proyectos, 13 puestos y las áreas. La base del artefacto queda congelada como respaldo dos semanas.
 
-**Paso 5 — Reapuntar las rutinas de Claude (2–3 días).** Las tres rutinas siguen leyendo su correo en solo lectura y escribiendo contra la base nueva. Es un cambio de destino de escritura, no un rediseño. La publicación del lunes pasa a generar una por puesto.
+**Paso 6 — Reapuntar las rutinas (3–5 días).** Siguen leyendo su buzón en solo lectura, ahora escribiendo contra Knack. **Todavía sin los buzones de ellos.**
 
-**Paso 6 — Piloto con un reporte, dos semanas.** Sugiero Operaciones: Jeffry es el administrador de respaldo de §8 y tiene reportes propios, así que prueba los dos niveles a la vez. Criterio de paso: entra solo, no ve nada que no deba ver, y llega al 1:1 con la lista actualizada sin que usted se la pida.
+**Paso 7 — Piloto con Operaciones, dos semanas.** Jeffry es el administrador de respaldo de §8 y tiene reportes propios. Criterio de paso: entra solo, no ve nada que no deba ver, llega al 1:1 con su lista actualizada sin que usted se la pida, y las pantallas de Knack no le estorban.
 
-**Paso 7 — Apertura a los cuatro (1 semana).** Capacitación de 30 minutos por persona. Política de uso redactada por RRHH y comunicada **antes** del arranque, no después: qué se registra, quién lo ve, para qué se usa la evaluación. Esto no es formalismo; es lo que evita que la herramienta se lea como vigilancia.
+**Paso 8 — Apertura a los cuatro (1 semana).** Capacitación de 30 minutos por persona.
 
-**Paso 8 — Nivel 3, después.** Los reportes de sus reportes entran cuando los cuatro gerentes lleven cuatro semanas usándola. Sin excepción: abrir a once personas una herramienta que los gerentes todavía no dominan es repetir lo de Planner.
+**Paso 9 — Encender la lectura de sus buzones, de uno en uno.** Solo con el paso 1 cerrado. Un buzón por semana, revisando duplicados y falsos positivos antes de encender el siguiente. El de RRHH, de último y con la regla de confidencial por defecto.
 
-**Paso 9 — Que funcione sin usted.** Administrador de respaldo con acceso pleno, procedimiento de alta y baja de usuarios en manos de RRHH, respaldo semanal exportable y documentación en `docs/operacion.md`. Mientras ese paso no esté cerrado, la herramienta sigue dependiendo de usted, que es justo lo que se quiere eliminar.
+**Paso 10 — Aplicación de servicio en Entra y retiro de la delegación.** Con fecha escrita desde el paso 9.
 
-## 9. Riesgos nuevos que abre esta fase
+**Paso 11 — Que funcione sin usted.** Administrador de respaldo con acceso pleno, alta y baja de usuarios en manos de RRHH, respaldo semanal exportable, documentación en `docs/operacion.md`. Mientras este paso no cierre, la herramienta sigue dependiendo de usted.
+
+## 10. Riesgos
 
 | Riesgo | Mitigación |
 |---|---|
-| Un error de permisos expone un hilo confidencial (incapacidades, salarios, disciplinarios) | Probar permisos con cuentas de prueba antes de migrar; revisar uno por uno los confidenciales actuales; registrar accesos |
-| Datos personales de colaboradores accesibles a más gente | Ley 8968 y el deber de confidencialidad laboral aplican. Definir roles, finalidad y retención por escrito. Conviene criterio de un abogado laboralista antes de abrir la evaluación de desempeño **[S]** |
-| La herramienta se percibe como vigilancia y baja la adopción | Criterios conocidos de antemano, iguales para todos los puestos, comunicados por RRHH |
-| Usted deja de revisar y la base se desactualiza | La rendición de cuentas en el 1:1 es el control. Si en dos semanas un reporte no anotó nada, el problema es de gestión, no de herramienta |
-| Se construye en Knack y resulta incómodo | El piloto de dos semanas existe para abortar a tiempo y pasar al camino C |
+| Un error de permisos expone un hilo confidencial | Probar con cuentas de prueba antes de migrar; confidencial por defecto en lo que venga de RRHH; registrar accesos |
+| El monitoreo de correo se cuestiona legalmente | Paso 1 cerrado antes del paso 9. Criterio de abogado laboralista |
+| La ingesta de cinco buzones topa con los límites de la suscripción y falla en silencio | Aviso al celular en cada fallo, que ya existe; escalonar por buzón; si se repite, mover la ingesta a la Claude API |
+| Duplicados al leer cinco buzones | Registro único de correos procesados, una sola rutina en orden. No partir el registro por buzón |
+| Las pantallas de Knack resultan incómodas y baja la adopción | El piloto de dos semanas existe para abortar a tiempo y pasar al camino C |
+| La herramienta se percibe como vigilancia | Criterios y finalidad comunicados antes, iguales para todos. Que la primera semana la use usted para rendir cuentas de **sus** tareas, no para cobrar las de ellos |
+| Usted deja de revisar y la base se desactualiza | La rendición de cuentas en el 1:1 es el control |
 
-## 10. Preguntas
+## 11. Preguntas abiertas
 
-### Bloqueantes
+Respondidas el 27 de noviembre: plataforma pendiente de su visto bueno; plan de Knack se revisa después; alcance incluye los cinco buzones; solo reportes directos; tareas de la Gerencia General visibles completas.
 
-1. **Plataforma.** ¿Knack, artefactos espejo o acelerar la Fase 1 completa?
-2. **Plan de Knack.** ¿Cuál es el plan vigente, cuántos registros quedan disponibles y si incluye SSO? Si no lo tiene a mano, lo averiguo.
-3. **Alcance de esta fase.** ¿Solo acceso y gestión de tareas, o también que HILOS lea los correos de ellos? Recomiendo **solo acceso y gestión** ahora: leer sus buzones exige ampliar permisos sobre el correo de la empresa y multiplica el costo de IA, y no es lo que usted pidió.
-4. **Profundidad.** ¿Se abre ya al nivel 3 (Jorge en Almacén, Christian en Manufactura, María Fernanda en SIG, Diana y el resto de Comercial), o solo a los cuatro gerentes?
-5. **Sus propias tareas.** ¿Carla ve las tareas cuyo responsable es usted y que están asociadas al área de RRHH, como aparecen hoy en la publicación? ¿Completas, o solo título, estado y fecha?
+Pendientes:
 
-### Sobre visibilidad y confidencialidad
-
-6. ¿Quién puede marcar un hilo como confidencial: solo usted, o también RRHH y cada gerente en su área?
-7. Los confidenciales de RRHH que hoy existen tienen a `rrhh` como responsable, así que por regla Carla los vería. ¿Correcto, o hay hilos que solo debe ver usted?
-8. La bitácora de sesiones del 1:1 que usted escribe, ¿la ve el reporte, o queda como nota privada suya?
-9. ¿Un gerente ve los hilos donde su reporte es responsable pero el solicitante es otro gerente? Por la regla que propongo, sí. Confirme si está de acuerdo.
-
-### Sobre evaluación de desempeño
-
-10. ¿La persona evaluada ve su propia evaluación de entrega y ejecución?
-11. ¿Los gerentes evalúan a sus reportes dentro de HILOS en esta fase, o la evaluación sigue siendo solo suya por ahora?
-
-### Sobre qué pueden hacer
-
-12. ¿Los reportes pueden **crear** hilos nuevos y asignárselos a sus reportes, o solo gestionar lo que ya existe?
-13. ¿Pueden cambiar la fecha comprometida de un hilo que usted les asignó, o la reprogramación requiere su visto bueno? Hoy el sistema solo cuenta las reprogramaciones; no las bloquea.
-14. ¿Pueden descartar un hilo, o eso queda reservado para usted?
-15. ¿Cada reporte recibe su propia publicación del lunes y su propio borrador de temas detectados, o eso espera a la fase siguiente?
-
-### Operación
-
-16. ¿Se mantiene el correo "Seguimiento HILOS" de copiar y pegar cuando ellos ya tengan acceso, o se retira?
-17. ¿Quién es el administrador de respaldo con acceso pleno? La propuesta dice Gerencia de Operaciones; con Jeffry de piloto conviene confirmarlo.
-18. ¿Techo de gasto mensual adicional para esta fase?
-
-### Estructura
-
-19. "Ejecutivos de Ventas" es hoy un solo puesto con cuatro correos y sin ocupante. ¿Se separa en cuatro puestos con nombre, o son cuatro personas en un mismo puesto? Afecta a quién le llegan las tareas y de quién es la evaluación.
-20. Los puestos `info` (Asistente de Ventas) y `ventas` no tienen ocupante registrado. ¿Están vacantes o falta el dato?
+1. ¿Confirma el camino B (Knack) y el eje 2 empezando por delegación con fecha de corte?
+2. ¿Quién puede marcar un hilo como confidencial: solo usted, también RRHH, cada gerente en su área?
+3. La bitácora de sesiones del 1:1 que usted escribe, ¿la ve el reporte o queda privada suya?
+4. ¿La persona evaluada ve su propia evaluación de entrega y ejecución? ¿Los gerentes evalúan a sus reportes dentro de HILOS en esta fase?
+5. ¿Los reportes pueden crear hilos y asignárselos a sus reportes, o solo gestionar lo existente?
+6. ¿Pueden cambiar la fecha comprometida de un hilo que usted les asignó, o requiere su visto bueno? ¿Pueden descartar un hilo?
+7. ¿Cada reporte recibe su propia publicación del lunes y su propio borrador de temas detectados? Con sus buzones leídos, lo natural es que sí.
+8. ¿Se mantiene el correo "Seguimiento HILOS" de copiar y pegar, o se retira cuando ellos tengan acceso?
+9. ¿Quién es el administrador de respaldo con acceso pleno? La propuesta dice Gerencia de Operaciones.
+10. ¿Techo de gasto mensual adicional?
+11. "Ejecutivos de Ventas" es hoy un puesto con cuatro correos y sin ocupante. ¿Se separa en cuatro, o son cuatro personas en un puesto? No bloquea esta fase, pero sí el nivel 3.
