@@ -10,7 +10,7 @@ create schema if not exists hilos;
 -- Convierte un arreglo JSON de textos en text[]. Inmutable, para poder usarla
 -- en columnas generadas.
 create or replace function hilos.txt_arr(j jsonb)
-returns text[] language sql immutable as $$
+returns text[] language sql immutable set search_path = '' as $$
   select case
     when j is null or jsonb_typeof(j) <> 'array' then '{}'::text[]
     else array(select jsonb_array_elements_text(j))
@@ -73,7 +73,7 @@ create index if not exists docs_solicitante_idx  on hilos.docs (coleccion, solic
 -- Cada escritura sube la versión y deja autor y fecha. Reemplaza al if_version
 -- del artefacto y sostiene la bitácora.
 create or replace function hilos.marcar_escritura() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 begin
   new.version := coalesce(old.version, 0) + 1;
   new.actualizado := now();

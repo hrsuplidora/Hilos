@@ -4,8 +4,10 @@
 
 -- ------------------------------------------------------------- quién soy yo
 -- En Supabase auth.uid() devuelve el id de la persona autenticada.
+-- search_path fijo: estas dos se evalúan dentro de las políticas, así que no
+-- pueden depender de un search_path que alguien pueda manipular.
 create or replace function hilos.persona_actual() returns uuid
-language sql stable as $$ select auth.uid() $$;
+language sql stable set search_path = '' as $$ select auth.uid() $$;
 
 create or replace function hilos.mi_puesto() returns text
 language sql stable security definer set search_path = hilos, public as $$
@@ -21,7 +23,7 @@ language sql stable security definer set search_path = hilos, public as $$
 $$;
 
 create or replace function hilos.es_gg() returns boolean
-language sql stable as $$ select hilos.mi_puesto() = 'gg' $$;
+language sql stable set search_path = '' as $$ select hilos.mi_puesto() = 'gg' $$;
 
 -- Los puestos por encima de uno dado, subiendo hasta la Gerencia General.
 -- No incluye al puesto mismo.

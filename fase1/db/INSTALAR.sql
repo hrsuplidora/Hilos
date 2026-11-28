@@ -1,7 +1,3 @@
--- HILOS · Fase 1 · INSTALAR
--- Pegue este archivo completo en el editor SQL de Supabase y ejecútelo una vez.
--- No borra nada y se puede volver a ejecutar sin daño.
-
 -- HILOS · Fase 1 · Esquema
 -- Compatible con Supabase (PostgreSQL). Se ejecuta en orden: 01, 02.
 -- La página actual guarda documentos JSON; aquí se conserva esa forma para que la
@@ -14,7 +10,7 @@ create schema if not exists hilos;
 -- Convierte un arreglo JSON de textos en text[]. Inmutable, para poder usarla
 -- en columnas generadas.
 create or replace function hilos.txt_arr(j jsonb)
-returns text[] language sql immutable as $$
+returns text[] language sql immutable set search_path = '' as $$
   select case
     when j is null or jsonb_typeof(j) <> 'array' then '{}'::text[]
     else array(select jsonb_array_elements_text(j))
@@ -77,7 +73,7 @@ create index if not exists docs_solicitante_idx  on hilos.docs (coleccion, solic
 -- Cada escritura sube la versión y deja autor y fecha. Reemplaza al if_version
 -- del artefacto y sostiene la bitácora.
 create or replace function hilos.marcar_escritura() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 begin
   new.version := coalesce(old.version, 0) + 1;
   new.actualizado := now();
@@ -113,15 +109,16 @@ begin
   return null;
 end;
 $$;
-
 -- HILOS · Fase 1 · Identidad y seguridad por fila
 -- La regla de visibilidad de docs/fase2-acceso-reportes.md §6, escrita una sola vez.
 -- Se aplica a la página, a las rutinas y a cualquier cosa que se conecte después.
 
 -- ------------------------------------------------------------- quién soy yo
 -- En Supabase auth.uid() devuelve el id de la persona autenticada.
+-- search_path fijo: estas dos se evalúan dentro de las políticas, así que no
+-- pueden depender de un search_path que alguien pueda manipular.
 create or replace function hilos.persona_actual() returns uuid
-language sql stable as $$ select auth.uid() $$;
+language sql stable set search_path = '' as $$ select auth.uid() $$;
 
 create or replace function hilos.mi_puesto() returns text
 language sql stable security definer set search_path = hilos, public as $$
@@ -137,7 +134,7 @@ language sql stable security definer set search_path = hilos, public as $$
 $$;
 
 create or replace function hilos.es_gg() returns boolean
-language sql stable as $$ select hilos.mi_puesto() = 'gg' $$;
+language sql stable set search_path = '' as $$ select hilos.mi_puesto() = 'gg' $$;
 
 -- Los puestos por encima de uno dado, subiendo hasta la Gerencia General.
 -- No incluye al puesto mismo.

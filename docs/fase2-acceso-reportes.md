@@ -205,7 +205,7 @@ La Gerencia General descartó el plan por semanas el 27 de noviembre: se avanza 
 |---|---|---|---|
 | 0 | El código publicado vuelve al repositorio | La página en vivo y `fase0/hilos.html` coinciden | **Hecho** 27-nov |
 | 1 | La regla de visibilidad, escrita como seguridad por fila | `fase1/db/probar.sh`: 26 pruebas en verde | **Hecho** 27-nov |
-| 2 | Proyecto Supabase de la empresa, con el esquema cargado | Las mismas 26 pruebas pasan contra el proyecto real | Falta la cuenta |
+| 2 | Proyecto Supabase de la empresa, con el esquema cargado | Las mismas 26 pruebas pasan contra el proyecto real | **Hecho** 28-nov |
 | 3 | Capa de traducción: la página actual hablando con Supabase | La página abre, lista los hilos y guarda un cambio | |
 | 4 | Inicio de sesión con Microsoft 365 | La Gerencia General entra con su cuenta y ve sus 196 hilos | |
 | 5 | Datos migrados | Conteo por colección igual al del artefacto; `solicitante` lleno en los 196 hilos | |
@@ -221,9 +221,21 @@ La Gerencia General descartó el plan por semanas el 27 de noviembre: se avanza 
 
 Hitos 11 a 13 requieren el hito 8 cerrado.
 
+### El proyecto **[H]**
+
+| | |
+|---|---|
+| Organización | HR Suplidora (`fedjygoijxbvivtmtmon`), plan Free |
+| Proyecto | `hilos` (`whnssmszdajstyfnnigc`), región us-east-1, PostgreSQL 17 |
+| Creado | 28 de noviembre de 2026, desde el conector de Supabase |
+| Migraciones aplicadas | `hilos_01_esquema`, `hilos_02_seguridad_por_fila`, `hilos_03_fijar_search_path` |
+| Estado | 26 de 26 pruebas en verde contra el proyecto real; analizador de seguridad sin avisos; base vacía |
+
+El analizador de Supabase marcó cuatro funciones con `search_path` variable, dos de ellas usadas dentro de las políticas. Se corrigió en el proyecto y en el repositorio (`hilos_03`).
+
 ### Lo que bloquea hoy
 
-El hito 2 necesita el proyecto de Supabase a nombre de HR Suplidora. Es lo único que detiene la construcción; todo lo demás se puede adelantar.
+Nada. El siguiente hito es la capa de traducción (hito 3).
 
 ### Costo mensual al cerrar el hito 13 **[S]**
 
