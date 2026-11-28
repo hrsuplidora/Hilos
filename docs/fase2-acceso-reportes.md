@@ -206,9 +206,9 @@ La Gerencia General descartó el plan por semanas el 27 de noviembre: se avanza 
 | 0 | El código publicado vuelve al repositorio | La página en vivo y `fase0/hilos.html` coinciden | **Hecho** 27-nov |
 | 1 | La regla de visibilidad, escrita como seguridad por fila | `fase1/db/probar.sh`: 26 pruebas en verde | **Hecho** 27-nov |
 | 2 | Proyecto Supabase de la empresa, con el esquema cargado | Las mismas 26 pruebas pasan contra el proyecto real | **Hecho** 28-nov |
-| 3 | Capa de traducción: la página actual hablando con Supabase | La página abre, lista los hilos y guarda un cambio | |
+| 3 | Capa de traducción: la página actual hablando con Supabase | La página abre, lista los hilos y guarda un cambio | Escrita; falta probarla con una cuenta real |
 | 4 | Inicio de sesión con Microsoft 365 | La Gerencia General entra con su cuenta y ve sus 196 hilos | |
-| 5 | Datos migrados | Conteo por colección igual al del artefacto; `solicitante` lleno en los 196 hilos | |
+| 5 | Datos migrados | Conteo por colección igual al del artefacto | **Hecho** 28-nov: 496 de 496 documentos |
 | 6 | Rutinas escribiendo contra Supabase | Una corrida nocturna completa, sin error, con la llave en variable de entorno y no en el texto de la rutina | |
 | 7 | Permisos probados con cuentas reales | Cada uno de los cuatro entra a una cuenta de prueba y no ve lo que no debe | |
 | 8 | Política de uso comunicada | Documento firmado por los cuatro, revisado por abogado laboralista | |
@@ -233,9 +233,26 @@ Hitos 11 a 13 requieren el hito 8 cerrado.
 
 El analizador de Supabase marcó cuatro funciones con `search_path` variable, dos de ellas usadas dentro de las políticas. Se corrigió en el proyecto y en el repositorio (`hilos_03`).
 
+### Qué ve cada puesto, con los 196 hilos reales **[H]** · 28 de noviembre de 2026
+
+Calculado con la función `puede_ver` sobre los datos ya migrados.
+
+| Puesto | Ve en total | De esos, abiertos | Confidenciales | Borradores |
+|---|---|---|---|---|
+| Gerencia General | 196 | 73 | 14 | 251 |
+| Gerencia Comercial | 51 | 23 | 0 | 0 |
+| Gerencia de Operaciones | 38 | 7 | 0 | 0 |
+| Recursos Humanos | 56 | 15 | 8 | 0 |
+| Asistente Contable | 40 | 20 | 5 | 0 |
+| Asistente de Mercadeo | 21 | 9 | 0 | 0 |
+| Sistema Integrado de Gestión | 23 | 7 | 0 | 0 |
+| Encargado de Almacén | 9 | 0 | 0 | 0 |
+
+Los 14 confidenciales se reparten así: 8 son de RRHH, 5 de Contabilidad y 1 de la Gerencia General (el #177). Cada quien ve solo los suyos. La Gerencia General los ve los 14 porque en todos figura como solicitante; el día que dos puestos creen uno entre ellos, no lo verá.
+
 ### Lo que bloquea hoy
 
-Nada. El siguiente hito es la capa de traducción (hito 3).
+Nada. Falta probar la capa de traducción con una cuenta real, lo que exige decidir si se crean cuentas de prueba con contraseña o se va directo al inicio de sesión con Microsoft 365 (hito 4).
 
 ### Costo mensual al cerrar el hito 13 **[S]**
 
