@@ -206,11 +206,11 @@ La Gerencia General descartó el plan por semanas el 27 de noviembre: se avanza 
 | 0 | El código publicado vuelve al repositorio | La página en vivo y `fase0/hilos.html` coinciden | **Hecho** 27-nov |
 | 1 | La regla de visibilidad, escrita como seguridad por fila | `fase1/db/probar.sh`: 26 pruebas en verde | **Hecho** 27-nov |
 | 2 | Proyecto Supabase de la empresa, con el esquema cargado | Las mismas 26 pruebas pasan contra el proyecto real | **Hecho** 28-nov |
-| 3 | Capa de traducción: la página actual hablando con Supabase | La página abre, lista los hilos y guarda un cambio | Escrita; falta probarla con una cuenta real |
+| 3 | Capa de traducción: la página actual hablando con Supabase | 13 pruebas de sus verbos contra el proyecto real | **Hecho** 28-nov |
 | 4 | Inicio de sesión con Microsoft 365 | La Gerencia General entra con su cuenta y ve sus 196 hilos | |
 | 5 | Datos migrados | Conteo por colección igual al del artefacto | **Hecho** 28-nov: 496 de 496 documentos |
 | 6 | Rutinas escribiendo contra Supabase | Una corrida nocturna completa, sin error, con la llave en variable de entorno y no en el texto de la rutina | |
-| 7 | Permisos probados con cuentas reales | Cada uno de los cuatro entra a una cuenta de prueba y no ve lo que no debe | |
+| 7 | Permisos probados con cuentas reales | Cada uno de los cuatro entra a una cuenta de prueba y no ve lo que no debe | **Parcial** 28-nov: verificado contra los 196 hilos reales suplantando cada puesto; falta por navegador |
 | 8 | Política de uso comunicada | Documento firmado por los cuatro, revisado por abogado laboralista | |
 | 9 | Piloto con Operaciones | Dos 1:1 seguidos en que Jeffry llega con su lista al día sin que se la pidan | |
 | 10 | Los cuatro adentro | Los cuatro usan la herramienta una semana sin incidentes de permisos | |
@@ -250,9 +250,13 @@ Calculado con la función `puede_ver` sobre los datos ya migrados.
 
 Los 14 confidenciales se reparten así: 8 son de RRHH, 5 de Contabilidad y 1 de la Gerencia General (el #177). Cada quien ve solo los suyos. La Gerencia General los ve los 14 porque en todos figura como solicitante; el día que dos puestos creen uno entre ellos, no lo verá.
 
+### Cuentas de prueba **[H]**
+
+Seis cuentas temporales en `example.com`, un dominio reservado que no puede recibir correo: no son la cuenta de ninguna persona real. Existen para verificar los permisos antes de que entre nadie y se borran cuando el inicio de sesión con Microsoft 365 esté listo. Sus contraseñas se generaron en el contenedor, viven con permisos 600 fuera del repositorio y no se escribieron en ningún lado más.
+
 ### Lo que bloquea hoy
 
-Nada. Falta probar la capa de traducción con una cuenta real, lo que exige decidir si se crean cuentas de prueba con contraseña o se va directo al inicio de sesión con Microsoft 365 (hito 4).
+Nada. El siguiente hito es el inicio de sesión con Microsoft 365 (hito 4), que es trabajo en Entra.
 
 ### Costo mensual al cerrar el hito 13 **[S]**
 
