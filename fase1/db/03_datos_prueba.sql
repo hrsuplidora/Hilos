@@ -32,6 +32,8 @@ insert into hilos.docs (coleccion, id, data) values
  ('hilos','h-decide-com',   '{"num":9,"titulo":"Espera decisión de Comercial","puesto":"produccion","solicitante":"gg","decisionDe":"comercial","area":"Operaciones","confidencial":false}'),
  ('hilos','h-sigue-com',    '{"num":10,"titulo":"Comercial es seguidor","puesto":"bodega","solicitante":"operaciones","area":"Operaciones","seguidores":["comercial"],"confidencial":false}'),
  ('hilos','h-madre-conf',   '{"num":11,"titulo":"Madre confidencial de RRHH","puesto":"rrhh","solicitante":"gg","area":"RRHH","confidencial":true}'),
+ -- Confidencial entre dos puestos, sin la Gerencia General de por medio.
+ ('hilos','h-conf-ajeno',   '{"num":13,"titulo":"Confidencial entre RRHH y Operaciones","puesto":"operaciones","solicitante":"rrhh","area":"RRHH","confidencial":true}'),
  ('hilos','h-sub-bodega',   '{"num":12,"titulo":"Subtarea en Almacén","puesto":"bodega","solicitante":"rrhh","area":"RRHH","padre":"h-madre-conf","confidencial":false}'),
  ('borrador','b-de-gg',     '{"estado":"pendiente","propuesta":{"titulo":"Tema detectado en el buzón de la GG","puesto":"comercial","solicitante":"gg","area":"Comercial"}}'),
  ('borrador','b-de-rrhh',   '{"estado":"pendiente","propuesta":{"titulo":"Tema detectado en el buzón de RRHH","puesto":"bodega","solicitante":"rrhh","area":"RRHH"}}'),

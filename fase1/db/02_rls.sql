@@ -49,9 +49,14 @@ create or replace function hilos.puede_ver(
 language sql stable security definer set search_path = hilos, public as $$
   select case
     when yo is null then false
-    when yo = 'gg' then true                    -- la Gerencia General ve todo
-    when v_confidencial then                    -- la confidencialidad gana sobre la jerarquía
-         v_puesto = yo or yo = any(v_conf_visible)
+    -- Un hilo confidencial lo ven solo las dos partes directas: quien lo pidió y
+    -- quien lo ejecuta, más quien se agregue explícitamente. Gana sobre todo lo
+    -- demás, incluida la jerarquía y la propia Gerencia General (decisión del
+    -- 28 de noviembre de 2026). Para que la Gerencia General vuelva a verlos
+    -- todos, basta mover esta rama debajo de la siguiente.
+    when v_confidencial then
+         v_puesto = yo or v_solicitante = yo or yo = any(v_conf_visible)
+    when yo = 'gg' then true                    -- fuera de lo confidencial, ve todo
     else
          v_puesto = yo                                        -- 1. es mío
       or yo = any(hilos.ancestros(v_puesto))                  -- 1. cuelga de mí
@@ -70,8 +75,9 @@ create or replace function hilos.puede_editar(
 language sql stable security definer set search_path = hilos, public as $$
   select case
     when yo is null then false
+    when v_confidencial then
+         v_puesto = yo or v_solicitante = yo or yo = any(v_conf_visible)
     when yo = 'gg' then true
-    when v_confidencial then v_puesto = yo or yo = any(v_conf_visible)
     else v_puesto = yo
       or v_solicitante = yo
       or yo = any(hilos.ancestros(v_puesto))

@@ -1,10 +1,10 @@
 set role authenticated;
 
-select hilos.probar('GG ve todo', '00000000-0000-0000-0000-000000000001',
+select hilos.probar('GG ve los 13 hilos menos el confidencial ajeno', '00000000-0000-0000-0000-000000000001',
   'select count(*)::text from hilos.docs where coleccion=''hilos''', '12');
 
 select hilos.probar('Operaciones: sus hilos y los de sus reportes', '00000000-0000-0000-0000-000000000003',
-  'select string_agg(id, '','' order by id) from hilos.docs where coleccion=''hilos''', 'h-carla-pide,h-decide-com,h-propio-ope,h-reporte-bod,h-sigue-com,h-sub-bodega');
+  'select string_agg(id, '','' order by id) from hilos.docs where coleccion=''hilos''', 'h-carla-pide,h-conf-ajeno,h-decide-com,h-propio-ope,h-reporte-bod,h-sigue-com,h-sub-bodega');
 
 select hilos.probar('Comercial: lo suyo, lo que decide y lo que sigue', '00000000-0000-0000-0000-000000000002',
   'select string_agg(id, '','' order by id) from hilos.docs where coleccion=''hilos''', 'h-comercial,h-decide-com,h-sigue-com');
@@ -20,6 +20,22 @@ select hilos.probar('Comercial NO ve la tarea de la GG del área de RRHH', '0000
 
 select hilos.probar('RRHH ve su confidencial', '00000000-0000-0000-0000-000000000004',
   'select count(*)::text from hilos.docs where id=''h-conf-rrhh''', '1');
+
+select hilos.probar('El confidencial entre RRHH y Operaciones lo ve quien lo pidió', '00000000-0000-0000-0000-000000000004',
+  'select count(*)::text from hilos.docs where id=''h-conf-ajeno''', '1');
+
+select hilos.probar('Y lo ve quien lo ejecuta', '00000000-0000-0000-0000-000000000003',
+  'select count(*)::text from hilos.docs where id=''h-conf-ajeno''', '1');
+
+select hilos.probar('La Gerencia General NO ve un confidencial ajeno', '00000000-0000-0000-0000-000000000001',
+  'select count(*)::text from hilos.docs where id=''h-conf-ajeno''', '0');
+
+select hilos.probar('Comercial tampoco ve ese confidencial', '00000000-0000-0000-0000-000000000002',
+  'select count(*)::text from hilos.docs where id=''h-conf-ajeno''', '0');
+
+select hilos.probar('Quien lo pidió también puede editarlo', '00000000-0000-0000-0000-000000000004',
+  'with u as (update hilos.docs set data = data || ''{"estadoImpl":"en_proceso"}''::jsonb
+              where id=''h-conf-ajeno'' returning 1) select count(*)::text from u', '1');
 
 select hilos.probar('RRHH NO ve el confidencial de SIG (su reporte)', '00000000-0000-0000-0000-000000000004',
   'select count(*)::text from hilos.docs where id=''h-conf-sig''', '0');

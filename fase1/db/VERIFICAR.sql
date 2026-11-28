@@ -1,8 +1,3 @@
--- HILOS · Fase 1 · VERIFICAR
--- Se ejecuta después de INSTALAR.sql, sobre una base todavía vacía.
--- Inserta datos de prueba, comprueba 26 reglas de visibilidad y limpia.
--- Si algo falla, termina con error y no deja nada.
-
 -- HILOS · Fase 1 · Pruebas de la regla de visibilidad
 -- SQL puro: corre igual en el editor SQL de Supabase y en un Postgres local.
 -- Exige una base vacía, inserta datos de prueba, verifica y limpia.
@@ -32,7 +27,6 @@ begin
   insert into resultados (prueba, esperado, obtenido, ok)
   values (nombre, esperado, coalesce(obtenido, ''), coalesce(obtenido, '') = esperado);
 end $$;
-
 -- Datos de prueba. Organigrama real de HR Suplidora (estructura, no personas):
 -- los nombres de persona son inventados y los hilos también.
 insert into hilos.puestos (id, nombre, area, superior, reporta_gg, orden) values
@@ -67,6 +61,8 @@ insert into hilos.docs (coleccion, id, data) values
  ('hilos','h-decide-com',   '{"num":9,"titulo":"Espera decisión de Comercial","puesto":"produccion","solicitante":"gg","decisionDe":"comercial","area":"Operaciones","confidencial":false}'),
  ('hilos','h-sigue-com',    '{"num":10,"titulo":"Comercial es seguidor","puesto":"bodega","solicitante":"operaciones","area":"Operaciones","seguidores":["comercial"],"confidencial":false}'),
  ('hilos','h-madre-conf',   '{"num":11,"titulo":"Madre confidencial de RRHH","puesto":"rrhh","solicitante":"gg","area":"RRHH","confidencial":true}'),
+ -- Confidencial entre dos puestos, sin la Gerencia General de por medio.
+ ('hilos','h-conf-ajeno',   '{"num":13,"titulo":"Confidencial entre RRHH y Operaciones","puesto":"operaciones","solicitante":"rrhh","area":"RRHH","confidencial":true}'),
  ('hilos','h-sub-bodega',   '{"num":12,"titulo":"Subtarea en Almacén","puesto":"bodega","solicitante":"rrhh","area":"RRHH","padre":"h-madre-conf","confidencial":false}'),
  ('borrador','b-de-gg',     '{"estado":"pendiente","propuesta":{"titulo":"Tema detectado en el buzón de la GG","puesto":"comercial","solicitante":"gg","area":"Comercial"}}'),
  ('borrador','b-de-rrhh',   '{"estado":"pendiente","propuesta":{"titulo":"Tema detectado en el buzón de RRHH","puesto":"bodega","solicitante":"rrhh","area":"RRHH"}}'),
@@ -77,14 +73,13 @@ insert into hilos.docs (coleccion, id, data) values
  ('config','general',       '{"excluirRemitentes":["sgd@hrsuplidora.com"]}'),
  ('estado','ingesta',       '{"ultimaCorrida":"2026-11-27T00:50:00Z","error":null}'),
  ('ingesta','2026-11',      '{"procesados":["<id1>","<id2>"]}');
-
 set role authenticated;
 
-select hilos.probar('GG ve todo', '00000000-0000-0000-0000-000000000001',
+select hilos.probar('GG ve los 13 hilos menos el confidencial ajeno', '00000000-0000-0000-0000-000000000001',
   'select count(*)::text from hilos.docs where coleccion=''hilos''', '12');
 
 select hilos.probar('Operaciones: sus hilos y los de sus reportes', '00000000-0000-0000-0000-000000000003',
-  'select string_agg(id, '','' order by id) from hilos.docs where coleccion=''hilos''', 'h-carla-pide,h-decide-com,h-propio-ope,h-reporte-bod,h-sigue-com,h-sub-bodega');
+  'select string_agg(id, '','' order by id) from hilos.docs where coleccion=''hilos''', 'h-carla-pide,h-conf-ajeno,h-decide-com,h-propio-ope,h-reporte-bod,h-sigue-com,h-sub-bodega');
 
 select hilos.probar('Comercial: lo suyo, lo que decide y lo que sigue', '00000000-0000-0000-0000-000000000002',
   'select string_agg(id, '','' order by id) from hilos.docs where coleccion=''hilos''', 'h-comercial,h-decide-com,h-sigue-com');
@@ -100,6 +95,22 @@ select hilos.probar('Comercial NO ve la tarea de la GG del área de RRHH', '0000
 
 select hilos.probar('RRHH ve su confidencial', '00000000-0000-0000-0000-000000000004',
   'select count(*)::text from hilos.docs where id=''h-conf-rrhh''', '1');
+
+select hilos.probar('El confidencial entre RRHH y Operaciones lo ve quien lo pidió', '00000000-0000-0000-0000-000000000004',
+  'select count(*)::text from hilos.docs where id=''h-conf-ajeno''', '1');
+
+select hilos.probar('Y lo ve quien lo ejecuta', '00000000-0000-0000-0000-000000000003',
+  'select count(*)::text from hilos.docs where id=''h-conf-ajeno''', '1');
+
+select hilos.probar('La Gerencia General NO ve un confidencial ajeno', '00000000-0000-0000-0000-000000000001',
+  'select count(*)::text from hilos.docs where id=''h-conf-ajeno''', '0');
+
+select hilos.probar('Comercial tampoco ve ese confidencial', '00000000-0000-0000-0000-000000000002',
+  'select count(*)::text from hilos.docs where id=''h-conf-ajeno''', '0');
+
+select hilos.probar('Quien lo pidió también puede editarlo', '00000000-0000-0000-0000-000000000004',
+  'with u as (update hilos.docs set data = data || ''{"estadoImpl":"en_proceso"}''::jsonb
+              where id=''h-conf-ajeno'' returning 1) select count(*)::text from u', '1');
 
 select hilos.probar('RRHH NO ve el confidencial de SIG (su reporte)', '00000000-0000-0000-0000-000000000004',
   'select count(*)::text from hilos.docs where id=''h-conf-sig''', '0');
@@ -166,7 +177,6 @@ select hilos.probar('La bitácora guardó quién editó el hilo de Almacén', '0
      where b.doc_id=''h-reporte-bod'' and b.accion=''cambio'' order by b.id desc limit 1', 'operaciones');
 
 reset role;
-
 
 -- ------------------------------------------------------------------ informe
 select case when ok then 'ok    ' else 'FALLA ' end || ' · ' || prueba as prueba,
