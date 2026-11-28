@@ -1,10 +1,5 @@
 -- Datos de prueba. Organigrama real de HR Suplidora (estructura, no personas):
 -- los nombres de persona son inventados y los hilos también.
-truncate hilos.bitacora;
-delete from hilos.docs;
-delete from hilos.personas;
-delete from hilos.puestos;
-
 insert into hilos.puestos (id, nombre, area, superior, reporta_gg, orden) values
   ('gg',          'Gerencia General',           'Gerencia',     null,          false, 0),
   ('comercial',   'Gerencia Comercial',         'Comercial',    'gg',          true,  1),

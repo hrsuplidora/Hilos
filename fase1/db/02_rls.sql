@@ -192,3 +192,12 @@ create trigger docs_escritura before insert or update on hilos.docs
 drop trigger if exists docs_bitacora on hilos.docs;
 create trigger docs_bitacora after insert or update or delete on hilos.docs
   for each row execute function hilos.anotar_bitacora();
+
+-- ------------------------------------------------------------------ permisos
+-- El rol `authenticated` es el que usa toda persona con sesión iniciada. No
+-- recibe privilegios especiales: las políticas de arriba son las que mandan.
+grant usage on schema hilos to authenticated;
+grant select, insert, update, delete on hilos.docs, hilos.puestos, hilos.personas to authenticated;
+grant select on hilos.bitacora to authenticated;
+grant usage, select on all sequences in schema hilos to authenticated;
+grant execute on all functions in schema hilos to authenticated;

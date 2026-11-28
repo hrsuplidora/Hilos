@@ -30,3 +30,19 @@ Que la Gerencia General ve todo; que un gerente ve lo suyo, lo de sus reportes, 
 
 1. **Un confidencial de un reporte no lo ve su jefa.** La prueba "RRHH NO ve el confidencial de SIG" pasa porque así está escrita la regla: la confidencialidad gana sobre la jerarquía. Si se quiere lo contrario, se cambia una línea de `puede_ver`.
 2. **La "publicación del lunes" ya no lleva contenido.** Desde el 9 de noviembre de 2026 el documento es solo `{fecha, generada}`: la marca de que la corrida del lunes terminó. Los resúmenes y las preguntas sugeridas se retiraron por poco prácticos. La pestaña Publicación de la página es una **vista viva** calculada de los hilos, no la lectura de ese documento. Por eso la política la deja leer a cualquier persona activa: no hay nada que proteger y la cabecera la necesita. No hacen falta publicaciones por puesto.
+
+## Instalar en Supabase
+
+Dos archivos listos para pegar en el editor SQL del proyecto, en este orden:
+
+1. **`INSTALAR.sql`** — crea el esquema, las políticas y los permisos. No borra nada y se puede volver a ejecutar sin daño.
+2. **`VERIFICAR.sql`** — sobre la base todavía vacía, inserta datos de prueba, corre las 26 pruebas y limpia. Si algo falla, termina con error y no deja nada. Si pasa, la base queda vacía y lista para la migración.
+
+Los dos son SQL puro, sin comandos de `psql`, y se generan de los archivos numerados:
+
+```bash
+cat 01_esquema.sql 02_rls.sql > INSTALAR.sql
+cat 04_pruebas.sql 03_datos_prueba.sql 04b_casos.sql 05_informe.sql > VERIFICAR.sql
+```
+
+Pendiente para cuando la página hable con Supabase (hito 3): exponer el esquema `hilos` en Configuración → API → Exposed schemas. Por omisión solo se expone `public`.
